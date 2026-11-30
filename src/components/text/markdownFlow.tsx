@@ -65,7 +65,9 @@ function blockRows(
     case 'embed':
       return block.embed.rows
     case 'link':
-      return 2
+      // A bordered TextButton is 3 rows tall: padRows above, the label row,
+      // padRows below (padRows = 1 by default).
+      return 3
   }
 }
 
@@ -279,7 +281,7 @@ function renderBlock({
           href={block.link.href}
           external={block.link.external}
           col={left}
-          row={row + 1}
+          row={row}
           pad={2}
         />
       )
