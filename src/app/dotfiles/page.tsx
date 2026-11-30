@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import ScreenBody from "@/components/rainScreen/screenBody";
+import FramedCard from "@/components/rainScreen/framedCard";
 import TextScreen from "@/components/rainScreen/textScreen";
-import { dotfilesScreen, site } from "@/data/siteConfig";
+import { dotfilesLinks, dotfilesScreen, site } from "@/data/siteConfig";
 
 export const metadata: Metadata = {
   title: `${site.name} - Dotfiles`,
@@ -10,7 +10,12 @@ export const metadata: Metadata = {
 export default function DotfilesPage() {
   return (
     <TextScreen title={dotfilesScreen.title}>
-      <ScreenBody screen={dotfilesScreen} prefix="dotfiles" />
+      <FramedCard
+        id="dotfiles"
+        label="DOTFILES"
+        lines={[{ text: "configs i keep public" }]}
+        links={dotfilesLinks}
+      />
     </TextScreen>
   );
 }

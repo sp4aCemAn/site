@@ -83,11 +83,11 @@ export default function NewsBody({
   top?: number
 }) {
   const { metrics } = useMonoSurface()
-  const introRows = flowHeight(screen.blurb, metrics)
+  const introRows = flowHeight(screen.blurb ?? [], metrics)
 
   return (
     <>
-      <MarkdownFlow id="news-intro" content={screen.blurb} top={top} />
+      <MarkdownFlow id="news-intro" content={screen.blurb ?? []} top={top} />
       <NewsList items={items} top={top + introRows + 2} />
     </>
   )

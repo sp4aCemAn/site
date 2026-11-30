@@ -7,24 +7,7 @@ import { useMonoSurface } from '@/components/text/monoSurface'
 import RainScreen from '@/components/rainScreen/rainScreen'
 import ScreenControls from '@/components/rainScreen/screenControls'
 import { gothic } from '@/data/fonts/gothic'
-import { site, socials, type NavLink } from '@/data/siteConfig'
-
-/** Social links become an extra row of buttons when they are configured. */
-function socialLinks(): NavLink[] {
-  const entries: [string, string | undefined][] = [
-    ['Email', socials.email ? `mailto:${socials.email}` : undefined],
-    ['GitHub', socials.githubUrl],
-    ['Twitter', socials.twitterUrl],
-    ['LinkedIn', socials.linkedinUrl],
-    ['Instagram', socials.instagramUrl],
-    ['Bluesky', socials.blueskyUrl],
-    ['Facebook', socials.facebookUrl],
-    ['TikTok', socials.tiktokUrl],
-  ]
-  return entries
-    .filter((entry): entry is [string, string] => Boolean(entry[1]))
-    .map(([label, href]) => ({ label, href }))
-}
+import { getSocialLinks, site } from '@/data/siteConfig'
 
 /** Paints the screen title in the first glyph font that fits the screen. */
 function ScreenTitle({ title, fonts }: { title: string; fonts: BigFont[] }) {
@@ -74,7 +57,7 @@ export default function TextScreen({
       <RainScreen border={frame}>
         <ScreenTitle title={title} fonts={fonts} />
         {children}
-        <ScreenControls nav={site.navLinks} links={socialLinks()} />
+        <ScreenControls nav={site.navLinks} links={getSocialLinks()} />
       </RainScreen>
     </section>
   )

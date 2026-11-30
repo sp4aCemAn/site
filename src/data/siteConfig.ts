@@ -2,7 +2,7 @@
 // Edit this file to make the site yours — every screen reads its content here.
 
 export interface Socials {
-  email?: string;
+  discordUrl?: string;
   githubUrl?: string;
   twitterUrl?: string;
   linkedinUrl?: string;
@@ -22,8 +22,9 @@ export interface ScreenContent {
   /**
    * Markdown, one array element per block. Multi-line blocks (lists, fences) are a
    * single element with `\n` inside it, because elements are joined with a blank line.
+   * Optional: screens that render a framed card instead of a markdown flow omit it.
    */
-  blurb: string[];
+  blurb?: string[];
 }
 
 export interface Article {
@@ -51,7 +52,7 @@ export const site = {
 };
 
 export const socials: Socials = {
-  email: "jamesshufeltiii@gmail.com",
+  discordUrl: "https://discord.com/users/389552006781599764",
   githubUrl: "",
   twitterUrl: "",
   linkedinUrl: "",
@@ -95,20 +96,18 @@ export const projectsScreen: ScreenContent = {
   ]
 };
 export const dotfilesScreen: ScreenContent = {
-  title: "Dotfiles",
-  blurb: [
-    "## dotfiles",
-    "nvim config: [link](https://github.com/sp4acemanwork/nvimConfig)",
-    "[link](https://github.com/sp4acemanwork/nvimConfig)"
-  ]
+  title: "Dotfiles"
 };
 
+/** Config repos shown as link boxes on the dotfiles card. */
+export const dotfilesLinks: NavLink[] = [
+  { label: "ghostty", href: "https://github.com/sp4aCemAn/ghostty-config" },
+  { label: "tmux", href: "https://github.com/sp4aCemAn/tmux-config" },
+  { label: "nvim config", href: "https://github.com/sp4aCemAn/nvimConfig" }
+];
+
 export const socialsScreen: ScreenContent = {
-  title: "Socials",
-  blurb: [
-    "## socials",
-    "nothing linked yet - pure scaffolding"
-  ]
+  title: "Socials"
 };
 
 
@@ -140,3 +139,22 @@ export const getNewsItems = () =>
     href: `/news/${article.slug}`,
     summary: article.summary
   }));
+
+/** Social fields that are set become link boxes (the MENU socials row and the
+ * socials contact card). Empty strings are skipped, so filling a field in this
+ * file is all it takes to put a link on screen. */
+export const getSocialLinks = (): NavLink[] =>
+  (
+    [
+      ["Discord", socials.discordUrl],
+      ["GitHub", socials.githubUrl],
+      ["Twitter", socials.twitterUrl],
+      ["LinkedIn", socials.linkedinUrl],
+      ["Instagram", socials.instagramUrl],
+      ["Bluesky", socials.blueskyUrl],
+      ["Facebook", socials.facebookUrl],
+      ["TikTok", socials.tiktokUrl]
+    ] as [string, string | undefined][]
+  )
+    .filter((entry): entry is [string, string] => Boolean(entry[1]))
+    .map(([label, href]) => ({ label, href }));

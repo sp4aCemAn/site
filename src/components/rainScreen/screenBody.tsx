@@ -14,5 +14,5 @@ export default function ScreenBody({
   prefix: string
   top?: number
 }) {
-  return <MarkdownFlow id={`${prefix}-body`} content={screen.blurb} top={top} />
+  return <MarkdownFlow id={`${prefix}-body`} content={screen.blurb ?? []} top={top} />
 }
