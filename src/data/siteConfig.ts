@@ -53,7 +53,7 @@ export const site = {
 
 export const socials: Socials = {
   discordUrl: "https://discord.com/users/389552006781599764",
-  githubUrl: "",
+  githubUrl: "https://github.com/sp4aceman",
   twitterUrl: "",
   linkedinUrl: "",
   instagramUrl: "",
