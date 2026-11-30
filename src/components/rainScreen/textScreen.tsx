@@ -57,7 +57,7 @@ export default function TextScreen({
       <RainScreen border={frame}>
         <ScreenTitle title={title} fonts={fonts} />
         {children}
-        <ScreenControls nav={site.navLinks} links={getSocialLinks()} />
+        <ScreenControls nav={site.navLinks} />
       </RainScreen>
     </section>
   )
