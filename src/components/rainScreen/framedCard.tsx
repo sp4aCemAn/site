@@ -143,9 +143,20 @@ export default function FramedCard({
             rect: { col: startCol, row, cols: cardCols, rows: headerRows },
             reserve: row + headerRows,
             draw: headerCells,
+            // The gaps between the link boxes (columns between and around
+            // them, rows between wrapped lines) are owned by the card but
+            // painted by nobody — mask the full card so rain stays out.
+            mask: [
+              {
+                col: startCol,
+                row,
+                cols: cardCols,
+                rows: headerRows + buttonBlock + FOOTER_ROWS,
+              },
+            ],
           }
         : null,
-    [id, inner, startCol, row, cardCols, headerRows, headerCells],
+    [id, inner, startCol, row, cardCols, headerRows, buttonBlock, headerCells],
   )
   useRegion(headerRegion)
 

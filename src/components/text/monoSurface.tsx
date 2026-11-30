@@ -23,6 +23,14 @@ export type Region = {
    * window scrolls instead of disappearing.
    */
   reserve?: number
+  /**
+   * Extra rain keep-out rects beyond `rect` itself, for cells that belong to
+   * this region's footprint but are painted by other regions. A composite
+   * screen (a card frame with buttons inside) paints as several
+   * non-overlapping regions, and the gaps between them must not take rain —
+   * listed here, painted by nobody.
+   */
+  mask?: Rect[]
 }
 
 export type MonoSurface = {

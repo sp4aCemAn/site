@@ -7,7 +7,7 @@ import { useMonoSurface } from '@/components/text/monoSurface'
 import RainScreen from '@/components/rainScreen/rainScreen'
 import ScreenControls from '@/components/rainScreen/screenControls'
 import { gothic } from '@/data/fonts/gothic'
-import { getSocialLinks, site } from '@/data/siteConfig'
+import { site } from '@/data/siteConfig'
 
 /** Paints the screen title in the first glyph font that fits the screen. */
 function ScreenTitle({ title, fonts }: { title: string; fonts: BigFont[] }) {

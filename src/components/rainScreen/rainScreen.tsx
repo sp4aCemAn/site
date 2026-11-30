@@ -281,7 +281,13 @@ export default function RainScreen({
       stampRegions(cells, regionsRef.current, (region) =>
         activeRef.current.id === region.id ? activeRef.current.state : 'idle',
       )
-      const mask: Region['rect'][] = regionsRef.current.map((region) => region.rect)
+      // Rain keep-out: every region's rect, plus any extra rects the region
+      // declares as masked (cells owned by a composite screen but painted by
+      // another region, e.g. the gaps between a card frame and its buttons).
+      const mask: Region['rect'][] = regionsRef.current.flatMap((region) => [
+        region.rect,
+        ...(region.mask ?? []),
+      ])
       if (framed) {
         mask.push(
           { col: 0, row: 0, cols, rows: 1 },

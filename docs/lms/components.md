@@ -4,7 +4,7 @@ Everything visible is a *region* of the character grid or a producer of cells in
 
 ## Two kinds of component
 - **Producers** (`gridText`, `bigText`, `gridEmbed`, `textButton`) render `null` and register a
-  `Region` — `{ id, rect, draw(state), reserve? }` — with `useRegion()`. The surface composes
+  `Region` — `{ id, rect, draw(state), reserve?, mask? }` — with `useRegion()`. The surface composes
   their cells; they never touch layout CSS.
 - **Screens** (`textScreen`, `screenBody`, `newsList`, `articleBody`) decide *where* regions go
   and how tall they are, using the pure measuring helpers so a full document is placed in one
@@ -17,6 +17,11 @@ Everything visible is a *region* of the character grid or a producer of cells in
   convert to pixels only when a real DOM node is needed (`gridEmbed`, the invisible `textButton`).
 - **Reserve the rows you take.** A top-anchored region passes `reserve: row + rows` so the canvas
   grows; bottom-anchored groups report a footprint through `reserveFooter(id, rows)`.
+- **Regions must not overlap.** `stampRegions` writes every cell a region covers, later ones
+  erasing earlier ones, and registration order is not guaranteed. Composite screens (a card
+  frame with buttons inside) therefore paint as several non-overlapping regions — and the gaps
+  between them are declared as extra `mask` rects on one of the regions, so the rain is kept
+  out of cells that belong to the composite but are painted by nobody.
 - **Measure before you paint.** Row counts come from `wrapLines`/`blockRows`/`flowHeight`, which
   are arithmetic on the monospace cell width — no DOM round trips, no reflow loops.
 - **Font sizes are props on the surface, not on the region**: a region inherits `fontSize`,
