@@ -44,7 +44,7 @@ export function flowTextCols(metrics: { cols: number }, ofWidth = 0.68, maxCols 
 function headingRows(text: string, font: BigFont | null): number {
   if (!font) return 1
   const size = bigTextSize(composeBigText(font, text, { gap: 0, lower: true }))
-  return size.rows + HEADING_PAD * 2
+  return size.rows + HEADING_PAD * 1
 }
 
 function blockRows(
@@ -61,11 +61,11 @@ function blockRows(
     case 'quote':
       return wrapLines(block.text, ctx.textCols - 2).length
     case 'code':
-      return block.lines.length + 2
+      return block.lines.length + 1
     case 'embed':
       return block.embed.rows
     case 'link':
-      return 3
+      return 2
   }
 }
 
@@ -107,8 +107,8 @@ export function flowHeight(
 export default function MarkdownFlow({
   id,
   content,
-  top = 3,
-  gap = 2,
+  top = 1,
+  gap = 1,
   ofWidth = 0.68,
   maxCols = 78,
   fonts = [gothic],

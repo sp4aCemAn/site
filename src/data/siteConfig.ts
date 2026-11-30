@@ -44,7 +44,9 @@ export const site = {
     { label: "Home", href: "/" },
     { label: "News", href: "/news" },
     { label: "Projects", href: "/projects" },
-    { label: "Cool Stuff", href: "/coolstuff" }
+    { label: "dotfiles", href: "/dotfiles" },
+    { label: "socials", href: "/socials" }
+
   ] satisfies NavLink[]
 };
 
@@ -92,6 +94,23 @@ export const projectsScreen: ScreenContent = {
 
   ]
 };
+export const dotfilesScreen: ScreenContent = {
+  title: "Dotfiles",
+  blurb: [
+    "## dotfiles",
+    "nvim config: [link](https://github.com/sp4acemanwork/nvimConfig)",
+    "[link](https://github.com/sp4acemanwork/nvimConfig)"
+  ]
+};
+
+export const socialsScreen: ScreenContent = {
+  title: "Socials",
+  blurb: [
+    "## socials",
+    "nothing linked yet - pure scaffolding"
+  ]
+};
+
 
 export const coolStuffScreen: ScreenContent = {
   title: "Cool Stuff",
@@ -107,7 +126,8 @@ export const coolStuffScreen: ScreenContent = {
     "[figlet.js](https://github.com/patorjk/figlet.js)",
     "[TAAG](https://patorjk.com/software/taag/)",
   ]
-};
+}
+
 
 export const articles: Article[] = [
 

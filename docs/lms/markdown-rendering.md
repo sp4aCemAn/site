@@ -20,19 +20,19 @@ each one with the existing region components.
 
 ## Supported grammar
 
-| input | block | painted as |
-| --- | --- | --- |
-| `#` | heading 1 | `BigText` in the first glyph font that fits (see fonts below) |
-| `##` `###` `####` | heading | `GridText` bold, opacity 1 / 0.75 / 0.6 |
-| blank-line separated text | paragraph | `GridText`, opacity 0.85 |
-| `- ` / `* ` / `1. ` / `1) ` | list | `GridText`, `· ` or `1. ` markers, 2-space indent, indented continuation lines append |
-| `> ` | quote | `GridText`, each painted line prefixed `│ ` |
-| ` ``` ` fences | code | `GridText border label="code"`, lines verbatim (tabs → 2 spaces) |
-| `![alt](src)`, `![alt](src "40x12")` | image | `GridEmbed`, default 40×12 cells, hint is **cells W×H** |
-| `[label](youtube/vimeo url)` on its own line | video | `GridEmbed`, default 46×13 (16:9 at a ~0.5 cell ratio) |
-| `[label](/img.jpg)` on its own line | image | `GridEmbed` (image extension wins over the path check) |
-| `[label](href)` on its own line | link | `TextButton` box; internal via `Link`, external `target=_blank` |
-| `[label](url)` inside prose | inline | internal → `label`; external → `label → host` |
+| input                                        | block     | painted as                                                                            |
+| -------------------------------------------- | --------- | ------------------------------------------------------------------------------------- |
+| `#`                                          | heading 1 | `BigText` in the first glyph font that fits (see fonts below)                         |
+| `##` `###` `####`                            | heading   | `GridText` bold, opacity 1 / 0.75 / 0.6                                               |
+| blank-line separated text                    | paragraph | `GridText`, opacity 0.85                                                              |
+| `- ` / `* ` / `1. ` / `1) `                  | list      | `GridText`, `· ` or `1. ` markers, 2-space indent, indented continuation lines append |
+| `> `                                         | quote     | `GridText`, each painted line prefixed `│ `                                           |
+| ` ``` ` fences                               | code      | `GridText border label="code"`, lines verbatim (tabs → 2 spaces)                      |
+| `![alt](src)`, `![alt](src "40x12")`         | image     | `GridEmbed`, default 40×12 cells, hint is **cells W×H**                               |
+| `[label](youtube/vimeo url)` on its own line | video     | `GridEmbed`, default 46×13 (16:9 at a ~0.5 cell ratio)                                |
+| `[label](/img.jpg)` on its own line          | image     | `GridEmbed` (image extension wins over the path check)                                |
+| `[label](href)` on its own line              | link      | `TextButton` box; internal via `Link`, external `target=_blank`                       |
+| `[label](url)` inside prose                  | inline    | internal → `label`; external → `label → host`                                         |
 
 Content arrays are joined with a blank line, so **one array element is one block**: a
 list or a fenced block has to be a single string with `\n` inside it, or each line becomes
@@ -79,5 +79,5 @@ engines crawling text in the document, and for free support of tables/nesting. I
 costs a second rendering system: `react-markdown` (~50 kB of deps) plus
 `@tailwindcss/typography`, and every body would need an HTML cascade that fights the
 grid's aesthetics. Both packages were removed when the grid flow landed; if we ever
-want the HTML view back, the honest shape is a *separate* route (e.g. `/news/[slug].html`
+want the HTML view back, the honest shape is a _separate_ route (e.g. `/news/[slug].html`
 or a print stylesheet) rather than two renderers on one page.

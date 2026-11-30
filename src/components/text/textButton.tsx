@@ -92,11 +92,11 @@ export default function TextButton({
     () =>
       metrics.cols > 0
         ? {
-            id,
-            rect: { col: startCol, row: startRow, cols: cellCols, rows: cellRows },
-            reserve: anchor === 'bottom' ? undefined : startRow + cellRows,
-            draw,
-          }
+          id,
+          rect: { col: startCol, row: startRow, cols: cellCols, rows: cellRows },
+          reserve: anchor === 'bottom' ? undefined : startRow + cellRows,
+          draw,
+        }
         : null,
     [id, draw, startCol, startRow, cellCols, cellRows, metrics.cols, anchor],
   )
