@@ -1,4 +1,4 @@
-.PHONY: run, down
+.PHONY: run down
 
 run: 
 	docker compose up

@@ -53,7 +53,7 @@ export default function TextButton({
   row = 0,
   anchor = 'top',
   align = 'start',
-  pad = 1,
+  pad = 0,
   padRows = 1,
   border = true,
   className = '',

@@ -27,9 +27,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 
-# preserve chat export
-!session-ses_e761.md
-
 # Byte-compiled / optimized / DLL files
 __pycache__/
 *.py[cod]
@@ -38,7 +35,6 @@ __pycache__/
 dist/
 build/
 *.egg-info/
-cfg
 # Environment variables
 venv/
 # IDEs and Editors

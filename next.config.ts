@@ -1,9 +1,16 @@
 
 import type { NextConfig } from "next";
 
+// GitHub Pages project sites live under a subpath (`/site`); Next needs
+// `basePath` for its own asset URLs (`/_next/*`), not just the env var the
+// site code reads (sitemap.ts, paths.ts). A trailing slash would be double
+// applied, so strip it the way sitemap.ts does.
+const basePath = (process.env.NEXT_PUBLIC_BASE_PATH ?? "").replace(/\/+$/, "");
+
 const nextConfig: NextConfig = {
   reactCompiler: true,
   output: "export",
+  ...(basePath ? { basePath } : {}),
   images: {
     unoptimized: true,
   },

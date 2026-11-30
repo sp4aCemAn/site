@@ -33,7 +33,7 @@ export interface MarkdownFlowProps {
   fonts?: BigFont[]
 }
 
-const HEADING_PAD = 1
+const HEADING_PAD = 2
 
 /** Text column used by the flow, in cells. */
 export function flowTextCols(metrics: { cols: number }, ofWidth = 0.68, maxCols = 78): number {
