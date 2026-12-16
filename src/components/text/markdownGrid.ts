@@ -7,9 +7,13 @@
  * own line (image, video or link). Everything else is plain text.
  */
 
-const IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|svg)$/i
-const YOUTUBE_RE = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,20})/
-const VIMEO_RE = /vimeo\.com\/(?:video\/)?(\d+)/
+import {
+  hasImageExtension,
+  isSafeImageSrc,
+  parseVideoEmbed,
+  type ResolvedEmbed,
+} from '@/components/text/embedUrl'
+import { classifyHref } from '@/utils/href'
 
 export type EmbedSpec = {
   src: string
@@ -35,16 +39,12 @@ export const DEFAULT_VIDEO = { cols: 46, rows: 13 }
 export const DEFAULT_IMAGE = { cols: 40, rows: 12 }
 
 export function isVideoSrc(src: string): boolean {
-  return Boolean(YOUTUBE_RE.test(src) || VIMEO_RE.test(src))
+  return parseVideoEmbed(src) !== null
 }
 
 /** Turn a link target into the URL an embed should load. */
 export function embedSrcFor(src: string): string {
-  const youtube = YOUTUBE_RE.exec(src)?.[1]
-  if (youtube) return `https://www.youtube-nocookie.com/embed/${youtube}`
-  const vimeo = VIMEO_RE.exec(src)?.[1]
-  if (vimeo) return `https://player.vimeo.com/video/${vimeo}`
-  return src
+  return parseVideoEmbed(src)?.url ?? src
 }
 
 function hostOf(url: string): string {
@@ -70,12 +70,20 @@ function imageBlock(alt: string, src: string, hint?: string): Block {
   }
 }
 
-function videoBlock(label: string, src: string, hint?: string): Block {
+function videoBlock(label: string, video: ResolvedEmbed, hint?: string): Block {
   const { cols, rows } = hintCells(hint, DEFAULT_VIDEO)
   return {
     kind: 'embed',
-    embed: { src: embedSrcFor(src), title: label, kind: 'video', cols, rows },
+    embed: { src: video.url, title: label, kind: 'video', cols, rows },
   }
+}
+
+function inlineLinkText(label: string, href: string): string {
+  const info = classifyHref(href)
+  if (info.kind === 'internal') return label
+  if (info.kind === 'email') return `${label} → ${info.href.replace(/^mailto:/i, '')}`
+  if (info.kind === 'external') return `${label} → ${hostOf(info.href)}`
+  return label
 }
 
 /** Replace `[a](b)` / `![a](b)` inside a line with readable text. */
@@ -84,8 +92,7 @@ export function inlineToText(line: string): string {
     .replace(/!\[([^\]]*)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g, (_all, alt: string) => `${alt || 'image'}`)
     .replace(
       /\[([^\]]+)\]\(([^)\s]+)(?:\s+"[^"]*")?\)/g,
-      (_all, label: string, href: string) =>
-        href.startsWith('/') ? label : `${label} → ${hostOf(href)}`,
+      (_all, label: string, href: string) => inlineLinkText(label, href),
     )
 }
 
@@ -177,7 +184,8 @@ export function parseMarkdown(md: string): Block[] {
     const figure = /^\s*!\[([^\]]*)\]\(\s*([^)\s]+)(?:\s+"([^"]*)")?\s*\)\s*$/.exec(line)
     if (figure) {
       flushAll()
-      blocks.push(imageBlock(figure[1], figure[2], figure[3]))
+      if (isSafeImageSrc(figure[2])) blocks.push(imageBlock(figure[1], figure[2], figure[3]))
+      else paragraph.push(inlineToText(line.trim()))
       continue
     }
 
@@ -185,13 +193,20 @@ export function parseMarkdown(md: string): Block[] {
     if (solo) {
       flushAll()
       const [, label, src, hint] = solo
-      if (isVideoSrc(src)) blocks.push(videoBlock(label, src, hint))
-      else if (IMAGE_RE.test(src)) blocks.push(imageBlock(label, src, hint))
-      else
-        blocks.push({
-          kind: 'link',
-          link: { label, href: src, external: !src.startsWith('/') },
-        })
+      const video = parseVideoEmbed(src)
+      if (video) blocks.push(videoBlock(label, video, hint))
+      else if (isSafeImageSrc(src) && hasImageExtension(src)) blocks.push(imageBlock(label, src, hint))
+      else {
+        const info = classifyHref(src)
+        if (info.kind !== 'unsafe') {
+          blocks.push({
+            kind: 'link',
+            link: { label, href: info.href, external: info.kind !== 'internal' },
+          })
+        } else {
+          paragraph.push(inlineToText(line.trim()))
+        }
+      }
       continue
     }
 

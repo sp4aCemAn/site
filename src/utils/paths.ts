@@ -1,19 +1,19 @@
 export const getPublicPath = (path: string) => {
-  const basePath = process.env.NEXT_PUBLIC_BASE_PATH || "";
+  const basePath = (process.env.NEXT_PUBLIC_BASE_PATH || "").replace(/\/+$/, "");
 
-  // 1. If the path is already an absolute URL (starts with http), return it
-  if (path.startsWith("http")) return path;
+  // 1. If the path is already an absolute http(s) URL, return it as-is.
+  if (/^https?:\/\//i.test(path)) return path;
 
-  // 2. If the path is already absolute for the current domain (starts with /)
-  if (path.startsWith("/")) {
-    // If we are on GitHub Pages (basePath exists), we must prepend it
-    if (basePath) {
-      // Prevent double slashes (e.g., //nextjstemtemplate//image.jpg)
-      return `${basePath}${path.startsWith("/") ? path : "/" + path}`;
-    }
-    return path;
+  // 2. Collapse a protocol-relative prefix so it can never become a
+  //    network-path reference to another host.
+  const localPath = path.startsWith("//") ? path.replace(/^\/+/, "/") : path;
+
+  // 3. If the path is absolute for the current domain (starts with /),
+  //    prepend basePath on GitHub Pages.
+  if (localPath.startsWith("/")) {
+    return basePath ? `${basePath}${localPath}` : localPath;
   }
 
-  // 3. If it's a relative path (no leading slash), prepend the base path
-  return `${basePath}/${path}`;
+  // 4. Relative path: prefix basePath (or a single leading slash).
+  return `${basePath}/${localPath.replace(/^\/+/, "")}`;
 };

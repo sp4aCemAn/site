@@ -6,6 +6,7 @@ import type { CSSProperties, ReactNode } from 'react'
 import { ringCells, writeCells, type Cell } from '@/components/text/monoGrid'
 import { useMonoSurface, type RegionState } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
+import { classifyHref } from '@/utils/href'
 
 export interface TextButtonProps {
   /** Stable id; routes hover/focus state back into the painted grid. */
@@ -33,7 +34,7 @@ export interface TextButtonProps {
 
 /** `trailingSlash: true` would 308 every bare href, so normalize here. */
 function toStaticHref(href: string) {
-  if (!href.startsWith('/')) return href
+  if (!href.startsWith('/') || href.startsWith('//')) return href
   if (href.includes('?') || href.includes('#')) return href
   return href.endsWith('/') ? href : `${href}/`
 }
@@ -131,12 +132,25 @@ export default function TextButton({
   const inner: ReactNode = <span className="sr-only">{label}</span>
 
   if (href) {
-    const isInternal = href.startsWith('/')
-    const newTab = external || /^https?:\/\//.test(href)
-    if (!isInternal || newTab) {
+    const info = classifyHref(href)
+    if (info.kind !== 'unsafe') {
+      if (info.kind === 'internal' && !external) {
+        return (
+          <Link
+            href={toStaticHref(info.href)}
+            aria-label={label}
+            className={chrome}
+            style={boxStyle}
+            {...handlers}
+          >
+            {inner}
+          </Link>
+        )
+      }
+      const newTab = external || info.kind === 'external'
       return (
         <a
-          href={href}
+          href={info.href}
           {...(newTab ? { target: '_blank', rel: 'noopener noreferrer' } : {})}
           aria-label={label}
           className={chrome}
@@ -147,16 +161,16 @@ export default function TextButton({
         </a>
       )
     }
+    // Unsafe href (javascript:, data:, //host, ...): paint the label without
+    // any navigable target.
     return (
-      <Link
-        href={toStaticHref(href)}
+      <span
         aria-label={label}
-        className={chrome}
+        className={`block border-0 bg-transparent m-0 p-0 text-left leading-none text-transparent select-none ${className}`}
         style={boxStyle}
-        {...handlers}
       >
         {inner}
-      </Link>
+      </span>
     )
   }
 
