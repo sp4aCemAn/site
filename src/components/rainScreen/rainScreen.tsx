@@ -258,9 +258,9 @@ export default function RainScreen({
     // rain stays a full cell away from the ring, never painting on or beside it.
     const framed = border && cols >= 7 && rows >= 7
     const innerLeft = framed ? 2 : 0
-    const innerRight = framed ? cols - 1 : cols - 1
-    const innerTop = framed ? 1 : 0
-    const innerBottom = framed ? rows - 1 : rows
+    const innerRight = framed ? cols - 3 : cols - 1
+    const innerTop = framed ? 2 : 0
+    const innerBottom = framed ? rows - 3 : rows - 1
 
     const rebuildBase = () => {
       const cells: Cell[][] = Array.from({ length: rows }, () => emptyRow(cols))
