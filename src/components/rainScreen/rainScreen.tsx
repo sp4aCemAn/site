@@ -274,8 +274,7 @@ export default function RainScreen({
     g.resize(cols, rows)
 
     // The frame is text like everything else, so it lives inside the grid:
-    // rain keeps a one-cell gap beside the vertical borders and meets the
-    // top/bottom ring rows, never painting on the ring itself.
+    // rain fills the cells inside the ring without ever painting on it.
     const framed = border && cols >= 7 && rows >= 7
 
     // One cell matrix lives for the lifetime of this geometry. Full rebuilds
@@ -363,11 +362,10 @@ export default function RainScreen({
     const g = gridRef.current
 
     // The frame is text like everything else, so it lives inside the grid:
-    // rain keeps a one-cell gap beside the vertical borders and meets the
-    // top/bottom ring rows, never painting on the ring itself.
+    // rain fills the cells inside the ring without ever painting on it.
     const framed = border && cols >= 7 && rows >= 7
-    const innerLeft = framed ? 2 : 0
-    const innerRight = framed ? cols - 3 : cols - 1
+    const innerLeft = framed ? 1 : 0
+    const innerRight = framed ? cols - 2 : cols - 1
     const innerTop = framed ? 1 : 0
     const innerBottom = framed ? rows - 2 : rows - 1
 
