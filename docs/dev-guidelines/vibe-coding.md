@@ -60,8 +60,9 @@ and `waitForGridReady`.
   checks loaded fonts and horizontal overflow, writes `/tmp/fonttest-*.png`, and exits non-zero
   on failure.
 - `node tests/inspect-border.mjs [url]` is a diagnostic probe that checks ring integrity, row
-  widths, the dry margin inside a framed ring, and post-resize stability (after 45 frames),
-  saves a screenshot under `os.tmpdir()`, and exits non-zero on failure.
+  widths, and post-resize stability (after 45 frames) — rain may fill the interior up to the
+  ring but never paint on it — saves a screenshot under `os.tmpdir()`, and exits non-zero on
+  failure.
 - `node tests/inspect-title.mjs [url] [width] [expectedTitle]` locates the bordered `BigText`
   title or narrow-screen fallback title, validates it against the screen's section `aria-label`
   (and optional expected title), reports span classes/computed opacity, and exits non-zero if
