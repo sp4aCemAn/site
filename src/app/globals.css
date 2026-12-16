@@ -17,6 +17,11 @@ body {
   background-color: var(--background);
   color: var(--foreground);
   font-family: var(--font-sans);
+  /* The grid is one cell per character: JetBrains Mono's contextual
+     alternates ligate pairs like `||`, `\/`, `-|` into single-cell glyphs,
+     which shortens the row by a column and makes rain/box-drawing misalign. */
+  font-variant-ligatures: none;
+  font-feature-settings: "calt" 0, "liga" 0, "clig" 0;
   -webkit-text-size-adjust: 100%;
 }
 
