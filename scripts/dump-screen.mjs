@@ -1,45 +1,100 @@
-// snapshot the painted screen (rain off = structure only, rain on = ink count)
-// npm install --no-save puppeteer-core
-//   node scripts/dump-screen.mjs http://localhost:3470/ /tmp/screen.txt
-import puppeteer from 'puppeteer-core'
+// Snapshot the painted screen:
+//   rain off -> structure only (frame, title, boxes, prose)
+//   rain on  -> ink statistics for the falling glyphs
+// Dev-only dependency (never a site dependency):
+//   npm install --no-save puppeteer-core
+//   node scripts/dump-screen.mjs [url] [out.txt]
+// url defaults to http://localhost:3470/ (Next dev's usual port); pass an
+// explicit URL when the dev server runs elsewhere, e.g. http://localhost:3000/.
 import { writeFileSync } from 'node:fs'
+import {
+  GRID_HOST_SELECTOR,
+  GRID_ROW_SELECTOR,
+  waitForGridReady,
+  withBrowser,
+} from './lib/browser.mjs'
 
-const [url, out] = [process.argv[2] ?? 'http://localhost:3470/', process.argv[3] ?? 'dump.txt']
-const b = await puppeteer.launch({
-  executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  headless: true,
-})
-const p = await b.newPage()
-await p.setViewport({ width: 1200, height: 800 })
-await p.goto(url, { waitUntil: 'load' })
-await p.waitForFunction(() => document.querySelector('button[aria-label^="RAIN"]'), { timeout: 60000 })
+const [url, out] = [
+  process.argv[2] ?? 'http://localhost:3470/',
+  process.argv[3] ?? 'dump.txt',
+]
 
-const rowsText = () =>
-  p.evaluate(() => {
-    const host = document.querySelector('div[style*="ui-monospace"]')
-    return [...host.children].map((el) => el.textContent).join('\n')
-  })
+await withBrowser(async (b) => {
+  const p = await b.newPage()
+  try {
+    await p.setViewport({ width: 1200, height: 800 })
 
-// Rain off: the dump captures only the stable structure (frame, wordmark, boxes).
-await p.click('button[aria-label^="RAIN"]')
-await new Promise((r) => setTimeout(r, 600))
-const text = await rowsText()
-writeFileSync(out, text + '\n')
+    // Rain preference lives in localStorage (`textscreen.rain`), read on load.
+    // Set it before each navigation instead of driving the MENU -> RAIN button,
+    // which only exists after MENU is opened.
+    const load = async (rainOn) => {
+      await p.goto(url, { waitUntil: 'load', timeout: 60000 })
+      await p.evaluate((on) => {
+        window.localStorage.setItem('textscreen.rain', on ? 'on' : 'off')
+      }, rainOn)
+      await p.reload({ waitUntil: 'load', timeout: 60000 })
+      await waitForGridReady(p)
+    }
 
-// Rain on: how much ink is falling.
-await p.goto(url, { waitUntil: 'load' })
-await p.waitForFunction(() => document.querySelector('button[aria-label^="RAIN"]'), { timeout: 60000 })
-await new Promise((r) => setTimeout(r, 1500))
-const ink = await p.evaluate(() => {
-  const host = document.querySelector('div[style*="ui-monospace"]')
-  const rows = [...host.children]
-  const joined = rows.map((el) => el.textContent).join('')
-  return {
-    rows: rows.length,
-    spans: host.querySelectorAll('span').length,
-    classes: new Set([...host.querySelectorAll('span')].map((s) => s.className.trim())).size,
-    ink: (joined.match(/[|·~]/g) || []).length,
+    const rowsText = () =>
+      p.evaluate(
+        ({ hostSelector, rowSelector }) => {
+          const host = document.querySelector(hostSelector)
+          if (!host) throw new Error('grid host not found')
+          const rows = [...host.querySelectorAll(rowSelector)]
+          return rows.map((el) => el.textContent).join('\n')
+        },
+        { hostSelector: GRID_HOST_SELECTOR, rowSelector: GRID_ROW_SELECTOR },
+      )
+
+    // Rain off: stable structure only.
+    await load(false)
+    await p.evaluate(
+      () =>
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+    const text = await rowsText()
+    writeFileSync(out, text + '\n')
+
+    // Rain on: how much ink is falling. Wait for drops to enter the grid.
+    await load(true)
+    await p.waitForFunction(
+      ({ hostSelector, rowSelector }) => {
+        const host = document.querySelector(hostSelector)
+        if (!host) return false
+        return [...host.querySelectorAll(rowSelector)].some((row) =>
+          /[|·~]/.test(row.textContent.slice(1, -1)),
+        )
+      },
+      { timeout: 10000 },
+      { hostSelector: GRID_HOST_SELECTOR, rowSelector: GRID_ROW_SELECTOR },
+    )
+    await p.evaluate(
+      () =>
+        new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))),
+    )
+
+    const ink = await p.evaluate(
+      ({ hostSelector, rowSelector }) => {
+        const host = document.querySelector(hostSelector)
+        if (!host) throw new Error('grid host not found')
+        const rows = [...host.querySelectorAll(rowSelector)]
+        const spans = rows.flatMap((row) => [...row.querySelectorAll('span')])
+        const joined = rows.map((row) => row.textContent).join('')
+        const rainOn =
+          window.localStorage.getItem('textscreen.rain') !== 'off'
+        return {
+          rainOn,
+          rows: rows.length,
+          spans: spans.length,
+          classes: new Set(spans.map((span) => span.className.trim())).size,
+          ink: (joined.match(/[|·~]/g) || []).length,
+        }
+      },
+      { hostSelector: GRID_HOST_SELECTOR, rowSelector: GRID_ROW_SELECTOR },
+    )
+    console.log(out, JSON.stringify(ink))
+  } finally {
+    await p.close()
   }
 })
-console.log(out, JSON.stringify(ink))
-await b.close()
