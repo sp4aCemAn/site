@@ -28,7 +28,7 @@ each one with the existing region components.
 | blank-line separated text                    | paragraph | `GridText`, opacity 0.85                                                              |
 | `- ` / `* ` / `+ ` / `1. ` / `1) `           | list      | `GridText`, `· ` or `1. ` markers, 2-space indent, indented continuation lines append |
 | `> `                                         | quote     | `GridText`, each painted line prefixed `│ `                                           |
-| ` ``` ` fences                               | code      | `GridText border label="code"`, tabs → 2 spaces; long lines wrap or clip with `›`     |
+| ` ``` ` fences                               | code      | `GridText border label="code"`, tabs → 2 spaces; long lines wrap or clip to the column width |
 | `![alt](src)`, `![alt](src "40x12")`         | image     | `GridEmbed`, default 40×12 cells, hint is **cells W×H**; `src` must be a safe local `/path` (see below), otherwise painted as text |
 | `[label](youtube/vimeo url)` on its own line | video     | `GridEmbed`, default 46×13 (16:9 at a ~0.5 cell ratio); only allowlisted https hosts with valid IDs (or a bare 11-char YouTube ID), otherwise falls through to the link/image rules |
 | `[label](/img.jpg)` on its own line          | image     | `GridEmbed` when `src` is a safe local path whose extension (before `?`/`#`) is png/jpg/jpeg/gif/webp/avif/svg; otherwise a link |

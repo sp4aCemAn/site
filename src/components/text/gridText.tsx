@@ -45,8 +45,8 @@ export function wrapParagraph(
   return lines.map((line) => {
     const chars = Array.from(line.text)
     if (chars.length <= cols) return line.text
-    // A token longer than the column gets clipped with a marker.
-    return `${chars.slice(0, cols - 1).join('')}›`
+    // A token longer than the column is clipped to fit.
+    return chars.slice(0, cols).join('')
   })
 }
 

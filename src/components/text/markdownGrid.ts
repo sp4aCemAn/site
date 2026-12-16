@@ -233,9 +233,9 @@ export function wrapLines(text: string, cols: number): string[] {
         continue
       }
       if (current) lines.push(current)
-      // A single word longer than the column gets clipped with a marker.
+      // A single word longer than the column is clipped to fit.
       const chars = Array.from(word)
-      current = chars.length > cols ? `${chars.slice(0, cols - 1).join('')}›` : word
+      current = chars.length > cols ? chars.slice(0, cols).join('') : word
     }
     lines.push(current)
   }
