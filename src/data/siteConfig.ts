@@ -60,6 +60,7 @@ export const site = {
 };
 
 export const socials: Socials = {
+  email: "jamesshufeltiii@gmail.com",
   discordUrl: "https://discord.com/users/389552006781599764",
   githubUrl: "https://github.com/sp4aceman",
   twitterUrl: "",
@@ -153,7 +154,7 @@ export const getNewsItems = () =>
  * file is all it takes to put a link on screen. */
 export const getSocialLinks = (): CardLink[] => {
   const links: CardLink[] = [];
-  if (socials.email) links.push({ label: "Email", copy: socials.email });
+  // if (socials.email) links.push({ label: "Email", copy: socials.email });
   return links.concat(
     (
       [
