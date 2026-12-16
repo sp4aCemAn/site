@@ -9,6 +9,8 @@ import { wrapLines } from '@/components/text/markdownGrid'
 import { useMonoSurface } from '@/components/text/monoSurface'
 import type { ScreenContent } from '@/data/siteConfig'
 
+const NO_BLURB: string[] = []
+
 export interface NewsEntry {
   label: string
   href: string
@@ -83,11 +85,15 @@ export default function NewsBody({
   top?: number
 }) {
   const { metrics } = useMonoSurface()
-  const introRows = flowHeight(screen.blurb ?? [], metrics)
+  const blurb = screen.blurb ?? NO_BLURB
+  const introRows = useMemo(
+    () => flowHeight(blurb, { cols: metrics.cols }),
+    [blurb, metrics.cols],
+  )
 
   return (
     <>
-      <MarkdownFlow id="news-intro" content={screen.blurb ?? []} top={top} />
+      <MarkdownFlow id="news-intro" content={blurb} top={top} />
       <NewsList items={items} top={top + introRows + 2} />
     </>
   )

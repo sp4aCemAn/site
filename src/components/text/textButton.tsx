@@ -58,7 +58,7 @@ export default function TextButton({
   border = true,
   className = '',
 }: TextButtonProps) {
-  const { metrics, setActive, repaint } = useMonoSurface()
+  const { metrics, setActive } = useMonoSurface()
   const chars = Array.from(label)
   const cellCols = chars.length + pad * 2
   const cellRows = 1 + padRows * 2
@@ -112,10 +112,7 @@ export default function TextButton({
     height: cellRows * metrics.lineHeight,
   }
 
-  const activate = (next: RegionState) => () => {
-    setActive(id, next)
-    repaint()
-  }
+  const activate = (next: RegionState) => () => setActive(id, next)
   const handlers = {
     onMouseEnter: activate('hover'),
     onMouseLeave: activate('idle'),
