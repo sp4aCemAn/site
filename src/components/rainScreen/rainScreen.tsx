@@ -129,9 +129,8 @@ export default function RainScreen({
   const regionsRef = useRef<Region[]>([])
   const gridRef = useRef(new RainGrid())
   const renderRef = useRef<(() => void) | null>(null)
-  const baseRef = useRef<(() => void) | null>(null)
+  const baseRef = useRef<((full: boolean) => void) | null>(null)
   const activeRef = useRef<Active>({ id: null, state: 'idle' })
-  const [active, setActive] = useState<Active>({ id: null, state: 'idle' })
   // Guarded like this because the prerendered HTML is produced where there is no
   // `window`; nothing visible depends on `raining` until after measurement, so
   // reading the preference on the first client render cannot mismatch.
@@ -164,6 +163,28 @@ export default function RainScreen({
     setReserved((current) => (current === next ? current : next))
   }, [])
 
+  const regionsDirtyRef = useRef(false)
+  const flushScheduledRef = useRef(false)
+
+  const flushRegions = useCallback(() => {
+    flushScheduledRef.current = false
+    if (!regionsDirtyRef.current) return
+    // Not measured yet: the main effect will build from the current regions.
+    if (!baseRef.current || !renderRef.current) return
+    regionsDirtyRef.current = false
+    baseRef.current(true)
+    renderRef.current()
+  }, [])
+
+  // Several regions mount/unmount in one commit (opening the menu, route
+  // changes); coalesce their base rebuilds and commits into one microtask.
+  const scheduleRegionFlush = useCallback(() => {
+    regionsDirtyRef.current = true
+    if (flushScheduledRef.current) return
+    flushScheduledRef.current = true
+    queueMicrotask(flushRegions)
+  }, [flushRegions])
+
   const registerRegion = useCallback(
     (region: Region) => {
       regionsRef.current = [
@@ -171,28 +192,26 @@ export default function RainScreen({
         region,
       ]
       applyReserve()
-      baseRef.current?.()
-      renderRef.current?.()
+      scheduleRegionFlush()
       return () => {
         const next = regionsRef.current.filter((r) => r.id !== region.id)
         if (next.length === regionsRef.current.length) return
         regionsRef.current = next
         applyReserve()
-        baseRef.current?.()
-        renderRef.current?.()
+        scheduleRegionFlush()
       }
     },
-    [applyReserve],
+    [applyReserve, scheduleRegionFlush],
   )
 
   const handleActive = useCallback((id: string, state: RegionState) => {
     const next: Active = { id: state === 'idle' ? null : id, state }
     if (activeRef.current.id === next.id && activeRef.current.state === next.state) return
     activeRef.current = next
-    // A label's cells change with its state, so the base layer is rebuilt
-    // before the repaint that follows this state update.
-    baseRef.current?.()
-    setActive(next)
+    // A label's cells change with its state: patch the base and commit once,
+    // synchronously, so hover/focus/press costs a single grid render.
+    baseRef.current?.(false)
+    renderRef.current?.()
   }, [])
 
   const reserveFooter = useCallback((id: string, needed: number) => {
@@ -221,14 +240,12 @@ export default function RainScreen({
       metrics: grid,
       registerRegion,
       setActive: handleActive,
-      activeId: active.id,
-      activeState: active.state,
       repaint,
       raining,
       toggleRain,
       reserveFooter,
     }),
-    [grid, registerRegion, handleActive, active, repaint, raining, toggleRain, reserveFooter],
+    [grid, registerRegion, handleActive, repaint, raining, toggleRain, reserveFooter],
   )
 
   // Never paint what nobody is looking at: a background screen in a hidden tab
@@ -262,21 +279,63 @@ export default function RainScreen({
     const innerTop = framed ? 1 : 0
     const innerBottom = framed ? rows - 1 : rows
 
-    const rebuildBase = () => {
-      const cells: Cell[][] = Array.from({ length: rows }, () => emptyRow(cols))
-      if (framed) {
-        for (let col = 1; col < cols - 1; col++) {
-          cells[0][col] = { glyph: '-', opacity: 1 }
-          cells[rows - 1][col] = { glyph: '-', opacity: 1 }
+    // One cell matrix lives for the lifetime of this geometry. Full rebuilds
+    // (geometry or region list change) clear and repaint it; active-state
+    // changes patch the cached region draws in place instead of allocating a
+    // fresh grid and redrawing every region.
+    const cells: Cell[][] = Array.from({ length: rows }, () => emptyRow(cols))
+    let mask: Region['rect'][] = []
+
+    const paintFrame = () => {
+      if (!framed) return
+      for (let col = 1; col < cols - 1; col++) {
+        cells[0][col] = { glyph: '-', opacity: 1 }
+        cells[rows - 1][col] = { glyph: '-', opacity: 1 }
+      }
+      for (let row = 1; row < rows - 1; row++) {
+        cells[row][0] = { glyph: '|', opacity: 1 }
+        cells[row][cols - 1] = { glyph: '|', opacity: 1 }
+      }
+      cells[0][0] = { glyph: '+', opacity: 1 }
+      cells[0][cols - 1] = { glyph: '+', opacity: 1 }
+      cells[rows - 1][0] = { glyph: '+', opacity: 1 }
+      cells[rows - 1][cols - 1] = { glyph: '+', opacity: 1 }
+    }
+
+    const clearRect = (rect: Region['rect']) => {
+      const start = Math.max(0, rect.col)
+      const end = Math.min(cols, rect.col + rect.cols)
+      if (end <= start) return
+      for (let r = rect.row; r < rect.row + rect.rows; r++) {
+        if (r < 0 || r >= rows) continue
+        cells[r].fill(null, start, end)
+      }
+    }
+
+    const rebuildBase = (full: boolean) => {
+      if (full) {
+        for (const row of cells) row.fill(null)
+        paintFrame()
+        // Rain keep-out: every region's rect, plus any extra rects the region
+        // declares as masked (cells owned by a composite screen but painted by
+        // another region, e.g. the gaps between a card frame and its buttons).
+        mask = regionsRef.current.flatMap((region) => [
+          region.rect,
+          ...(region.mask ?? []),
+        ])
+        if (framed) {
+          mask.push(
+            { col: 0, row: 0, cols, rows: 1 },
+            { col: 0, row: rows - 1, cols, rows: 1 },
+            { col: 0, row: 0, cols: 1, rows },
+            { col: cols - 1, row: 0, cols: 1, rows },
+          )
         }
-        for (let row = 1; row < rows - 1; row++) {
-          cells[row][0] = { glyph: '|', opacity: 1 }
-          cells[row][cols - 1] = { glyph: '|', opacity: 1 }
-        }
-        cells[0][0] = { glyph: '+', opacity: 1 }
-        cells[0][cols - 1] = { glyph: '+', opacity: 1 }
-        cells[rows - 1][0] = { glyph: '+', opacity: 1 }
-        cells[rows - 1][cols - 1] = { glyph: '+', opacity: 1 }
+      } else {
+        // The frame, region set and mask are unchanged; only the active
+        // region's state differs. Clear region rects so a stale cell from a
+        // previous state (or a differently sized draw) cannot linger.
+        for (const region of regionsRef.current) clearRect(region.rect)
       }
       // Regions own every cell they cover, blank field included, and the rain
       // cannot paint there (the grid keeps a blocked mask). The ring itself is
@@ -284,25 +343,13 @@ export default function RainScreen({
       stampRegions(cells, regionsRef.current, (region) =>
         activeRef.current.id === region.id ? activeRef.current.state : 'idle',
       )
-      // Rain keep-out: every region's rect, plus any extra rects the region
-      // declares as masked (cells owned by a composite screen but painted by
-      // another region, e.g. the gaps between a card frame and its buttons).
-      const mask: Region['rect'][] = regionsRef.current.flatMap((region) => [
-        region.rect,
-        ...(region.mask ?? []),
-      ])
-      if (framed) {
-        mask.push(
-          { col: 0, row: 0, cols, rows: 1 },
-          { col: 0, row: rows - 1, cols, rows: 1 },
-          { col: 0, row: 0, cols: 1, rows },
-          { col: cols - 1, row: 0, cols: 1, rows },
-        )
-      }
       g.setBase(cells, mask)
     }
     baseRef.current = rebuildBase
-    rebuildBase()
+    rebuildBase(true)
+    // The main effect just built from the current regionsRef; any pending
+    // registration microtask has nothing left to do.
+    regionsDirtyRef.current = false
 
     const renderFrame = () => setPainted(g.commit())
     renderRef.current = renderFrame
@@ -413,11 +460,6 @@ export default function RainScreen({
       baseRef.current = null
     }
   }, [grid, ready, cols, rows, density, frameMs, mode, border, raining, visible])
-
-  // A hover or Tab focus must repaint even when nothing is falling.
-  useEffect(() => {
-    renderRef.current?.()
-  }, [active])
 
   const rowStyle = useMemo<CSSProperties>(
     () => ({ height: lineHeight }),

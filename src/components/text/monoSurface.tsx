@@ -37,8 +37,6 @@ export type MonoSurface = {
   metrics: Metrics
   registerRegion: (region: Region) => () => void
   setActive: (id: string, state: RegionState) => void
-  activeId: string | null
-  activeState: RegionState
   /** Repaint without advancing the simulation (hover after a burst settled). */
   repaint: () => void
   /** Whether the simulation is currently falling. */
@@ -112,6 +110,28 @@ export function layoutLines(
   })
 }
 
+/**
+ * Draw results depend only on the memoized region object and the state, so
+ * keep them per region/state and reuse the matrices across base rebuilds.
+ * WeakMap entries disappear with the region when its props change or it
+ * unmounts. Cell values are immutable snapshots; stamping only copies refs.
+ */
+const drawCache = new WeakMap<Region, Partial<Record<RegionState, Cell[][]>>>()
+
+function drawRegion(region: Region, state: RegionState): Cell[][] {
+  let states = drawCache.get(region)
+  if (!states) {
+    states = {}
+    drawCache.set(region, states)
+  }
+  let cells = states[state]
+  if (!cells) {
+    cells = region.draw(state)
+    states[state] = cells
+  }
+  return cells
+}
+
 /** Stamp region cells over the grid; the region owns every cell it covers. */
 export function stampRegions(
   grid: Cell[][],
@@ -119,7 +139,7 @@ export function stampRegions(
   stateOf: (region: Region) => RegionState,
 ) {
   for (const region of regions) {
-    const cells = region.draw(stateOf(region))
+    const cells = drawRegion(region, stateOf(region))
     for (let r = 0; r < cells.length; r++) {
       const target = grid[region.rect.row + r]
       if (!target) continue
