@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react'
 import TextButton from '@/components/text/textButton'
 import { layoutLines, useMonoSurface } from '@/components/text/monoSurface'
-import type { NavLink } from '@/data/siteConfig'
 
 /** One blank column of margin between a label and its `║ ║` box. */
 const PAD = 2
@@ -12,11 +11,20 @@ const STRIDE = 4
 const BOX_ROWS = 3
 const GAP = PAD * 2 + 2
 
-export interface ControlLink {
-  label: string
-  href?: string
-  onClick?: () => void
-}
+export type ControlLink =
+  | {
+      /** Stable id for the painted region; defaults to href, then label. */
+      id?: string
+      label: string
+      href: string
+      onClick?: never
+    }
+  | {
+      id?: string
+      label: string
+      href?: never
+      onClick: () => void
+    }
 
 
 /** One line of link buttons, `baseRow` cells up from the bottom edge. */
@@ -35,10 +43,11 @@ function LinkLine({
     <>
       {slots.map((slot) => {
         const link = links[slot.index]
+        const linkId = link.id ?? link.href ?? link.label
         return (
           <TextButton
-            key={`${baseRow}-${link.href ?? link.label}`}
-            id={`row${baseRow}-${link.href ?? link.label}`}
+            key={`${baseRow}-${linkId}`}
+            id={`row${baseRow}-${linkId}`}
             label={labels[slot.index]}
             href={link.href}
             onClick={link.onClick}
@@ -64,7 +73,7 @@ export default function ScreenControls({
   nav,
   links = [],
 }: {
-  nav: NavLink[]
+  nav: ControlLink[]
   links?: ControlLink[]
 }) {
   const { metrics, raining, toggleRain, reserveFooter } = useMonoSurface()

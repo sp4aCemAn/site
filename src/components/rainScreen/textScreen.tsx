@@ -1,13 +1,36 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import BigText, { pickBigFont, type BigFont } from '@/components/text/bigText'
 import GridText from '@/components/text/gridText'
 import { useMonoSurface } from '@/components/text/monoSurface'
 import RainScreen from '@/components/rainScreen/rainScreen'
-import ScreenControls from '@/components/rainScreen/screenControls'
+import { copyText } from '@/components/rainScreen/clipboard'
+import ScreenControls, { type ControlLink } from '@/components/rainScreen/screenControls'
 import { gothic } from '@/data/fonts/gothic'
-import { site } from '@/data/siteConfig'
+import { site, socials } from '@/data/siteConfig'
+
+/** How long the EMAIL control shows COPIED after a successful copy. */
+const COPIED_MS = 1500
+
+/** MENU nav rows: the nav links with an Email copy button before `socials`. */
+function menuNav(emailCopied: boolean, onCopyEmail: () => void): ControlLink[] {
+  const links: ControlLink[] = site.navLinks.map((link) => ({
+    label: link.label,
+    href: link.href,
+  }))
+  const email = socials.email
+  if (!email) return links
+  const socialIndex = links.findIndex(
+    (link) => link.label.toLowerCase() === 'socials' || link.href === '/socials',
+  )
+  links.splice(socialIndex === -1 ? 0 : socialIndex, 0, {
+    id: 'email',
+    label: emailCopied ? 'COPIED' : 'Email',
+    onClick: onCopyEmail,
+  })
+  return links
+}
 
 /** Paints the screen title in the first glyph font that fits the screen. */
 function ScreenTitle({ title, fonts }: { title: string; fonts: BigFont[] }) {
@@ -47,6 +70,32 @@ export default function TextScreen({
   frame = true,
   className = '',
 }: TextScreenProps) {
+  const [emailCopied, setEmailCopied] = useState(false)
+  const copiedTimer = useRef<number | null>(null)
+  const mounted = useRef(true)
+
+  useEffect(() => {
+    mounted.current = true
+    return () => {
+      mounted.current = false
+      if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current)
+    }
+  }, [])
+
+  const copyEmail = () => {
+    const email = socials.email
+    if (!email) return
+    void copyText(email).then((copied) => {
+      if (!copied || !mounted.current) return
+      setEmailCopied(true)
+      if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current)
+      copiedTimer.current = window.setTimeout(() => {
+        copiedTimer.current = null
+        setEmailCopied(false)
+      }, COPIED_MS)
+    })
+  }
+
   return (
     <section
       aria-label={`${site.name} — ${title}`}
@@ -57,8 +106,11 @@ export default function TextScreen({
       <RainScreen border={frame}>
         <ScreenTitle title={title} fonts={fonts} />
         {children}
-        <ScreenControls nav={site.navLinks} />
+        <ScreenControls nav={menuNav(emailCopied, copyEmail)} />
       </RainScreen>
+      <span role="status" aria-live="polite" className="sr-only">
+        {emailCopied ? 'Email copied to clipboard' : ''}
+      </span>
     </section>
   )
 }
