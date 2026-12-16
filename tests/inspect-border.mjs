@@ -1,60 +1,187 @@
-// Border-bleed probe: looks for rain glyphs on the frame ring.
-// Middle rows must start/end with the frame's "|"; top/bottom rows are "+--+".
-// A "·" or "~" on those cells — or a "|" appearing inside a +- row — is bleed.
-// Runs a static check, then a resize check (suspect: drops keep stale columns
-// when the window narrows, and the ring is not part of the blocked mask).
-//   node tests/inspect-border.mjs [url]
-import puppeteer from 'puppeteer-core'
+// Border-bleed probe (diagnostic, not a full test suite): looks for rain ink
+// escaping the inner field of the framed character grid, including across a
+// window resize.
+//
+// Current RainScreen invariants being checked:
+//  - outer ring: top/bottom rows are `+---...+`, middle rows start/end with `|`;
+//  - every row keeps the same width after the window narrows (cols from row 0);
+//  - rain stays a full cell away from the ring: columns 1 and cols-2 of middle
+//    rows stay blank of rain glyphs (`|`, `·`, `~`);
+//  - resize never leaves stale-width rows or drops painting outside the grid.
+//
+// Dev-only dependency (never a site dependency):
+//   npm install --no-save puppeteer-core
+//   node tests/inspect-border.mjs [url]     (default http://localhost:3000/)
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import {
+  GRID_HOST_SELECTOR,
+  GRID_ROW_SELECTOR,
+  waitFrames,
+  waitForGridReady,
+  withBrowser,
+} from '../scripts/lib/browser.mjs'
 
 const url = process.argv[2] ?? 'http://localhost:3000/'
+const shotPath = join(tmpdir(), 'border-after-resize.png')
 
-const probe = () => {
-  // Row divs only: the host also contains real invisible controls (button/a).
-  const host = document.querySelector('[style*="font-family"]')
-  const rows = [...host.querySelectorAll(':scope > div')].map((d) => d.textContent)
-  const cols = rows[0] ? rows[0].length : 0
-  const rain = /[|·~]/g
-  let ringBleed = 0
-  let marginBleed = 0
+const probe = ({ hostSelector, rowSelector }) => {
+  const host = document.querySelector(hostSelector)
+  if (!host) return { error: 'grid host not found' }
+  const rows = [...host.querySelectorAll(rowSelector)].map((d) => d.textContent)
+  if (!rows.length) return { error: 'no painted rows found' }
+
+  const cols = rows[0].length
+  const lastRow = rows.length - 1
+  const rainGlyph = /[|·~]/
   let badFrameRows = 0
+  let frameIntegrity = 0
+  let widthMismatch = 0
+  let marginBleed = 0
+  let rainInk = 0
+  const violations = []
+
   rows.forEach((line, r) => {
-    if (r === 0 || r === rows.length - 1) {
-      const inner = line.slice(1, cols - 1)
-      if (/[+]/.test(inner) || rain.test(inner)) badFrameRows++
-      rain.lastIndex = 0
+    if (line.length !== cols) {
+      widthMismatch += 1
+      if (violations.length < 30) {
+        violations.push(`row ${r}: width ${line.length} != ${cols}`)
+      }
       return
     }
-    const left = line.slice(0, 2)
-    const right = line.slice(cols - 2)
-    rain.lastIndex = 0
-    if (rain.test(left.replace(/^\|/, ''))) ringBleed++
-    rain.lastIndex = 0
-    if (rain.test(right.replace(/\|$/, ''))) ringBleed++
-    rain.lastIndex = 0
-    if (left[1] === '|' || left[1] === '·' || right[0] === '|' || right[0] === '·') marginBleed++
+    if (r === 0 || r === lastRow) {
+      const inner = line.slice(1, cols - 1)
+      if (
+        line[0] !== '+' ||
+        line[cols - 1] !== '+' ||
+        /[^+-]/.test(inner) ||
+        inner.includes('+') ||
+        cols < 3
+      ) {
+        badFrameRows += 1
+        if (violations.length < 30) {
+          violations.push(`row ${r}: bad horizontal frame "${line.slice(0, 24)}"`)
+        }
+      }
+      return
+    }
+    if (line[0] !== '|' || line[cols - 1] !== '|') {
+      frameIntegrity += 1
+      if (violations.length < 30) {
+        violations.push(`row ${r}: missing side frame`)
+      }
+    }
+    const leftMargin = line[1] ?? ''
+    const rightMargin = line[cols - 2] ?? ''
+    if (rainGlyph.test(leftMargin) || rainGlyph.test(rightMargin)) {
+      marginBleed += 1
+      if (violations.length < 30) {
+        violations.push(
+          `row ${r}: rain in margin (left "${leftMargin}", right "${rightMargin}")`,
+        )
+      }
+    }
+    rainInk += (line.slice(1, cols - 1).match(/[|·~]/g) || []).length
   })
-  let frameIntegrity = 0
-  rows.forEach((line, r) => {
-    if (r === 0 || r === rows.length - 1) return
-    if (line[0] !== '|' || (cols > 0 && line[cols - 1] !== '|')) frameIntegrity++
-  })
-  return { cols, rows: rows.length, ringBleed, marginBleed, badFrameRows, frameIntegrity }
+
+  return {
+    cols,
+    rows: rows.length,
+    rainInk,
+    badFrameRows,
+    frameIntegrity,
+    widthMismatch,
+    marginBleed,
+    violations,
+  }
 }
 
-const b = await puppeteer.launch({
-  executablePath: '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  headless: true,
-})
-const p = await b.newPage()
-await p.setViewport({ width: 390, height: 844 })
-await p.goto(url, { waitUntil: 'networkidle0' })
-await new Promise((r) => setTimeout(r, 3000))
-console.log('static 390px :', JSON.stringify(await p.evaluate(probe)))
+let pass = 0
+let fail = 0
+const check = (label, result) => {
+  const problems = []
+  if (result.error) problems.push(result.error)
+  if (result.badFrameRows) problems.push(`badFrameRows=${result.badFrameRows}`)
+  if (result.frameIntegrity) problems.push(`frameIntegrity=${result.frameIntegrity}`)
+  if (result.widthMismatch) problems.push(`widthMismatch=${result.widthMismatch}`)
+  if (result.marginBleed) problems.push(`marginBleed=${result.marginBleed}`)
+  if (result.rows < 7 || result.cols < 7) {
+    problems.push(`grid too small (${result.cols}x${result.rows})`)
+  }
+  const summary = {
+    cols: result.cols,
+    rows: result.rows,
+    rainInk: result.rainInk,
+    badFrameRows: result.badFrameRows,
+    frameIntegrity: result.frameIntegrity,
+    widthMismatch: result.widthMismatch,
+    marginBleed: result.marginBleed,
+  }
+  if (problems.length) {
+    fail += 1
+    console.error(`FAIL ${label}:`, JSON.stringify(summary))
+    for (const violation of result.violations ?? []) console.error(`  ${violation}`)
+  } else {
+    pass += 1
+    console.log(`PASS ${label}:`, JSON.stringify(summary))
+  }
+}
 
-await p.setViewport({ width: 300, height: 844 })
-await new Promise((r) => setTimeout(r, 800))
-console.log('after resize :', JSON.stringify(await p.evaluate(probe)))
-await new Promise((r) => setTimeout(r, 2500))
-console.log('2.5s later   :', JSON.stringify(await p.evaluate(probe)))
-await p.screenshot({ path: '/tmp/border-after-resize.png', clip: { x: 0, y: 0, width: 300, height: 500 } })
-await b.close()
+await withBrowser(async (b) => {
+  const p = await b.newPage()
+  try {
+    await p.setViewport({ width: 390, height: 844 })
+    await p.goto(url, { waitUntil: 'networkidle0', timeout: 60000 })
+    await waitForGridReady(p, { timeout: 30000 })
+
+    const args = {
+      hostSelector: GRID_HOST_SELECTOR,
+      rowSelector: GRID_ROW_SELECTOR,
+    }
+
+    // Wait until rain has actually entered the inner field, then settle one
+    // rendering frame before probing.
+    await p.waitForFunction(
+      ({ hostSelector, rowSelector }) => {
+        const host = document.querySelector(hostSelector)
+        const rows = host ? [...host.querySelectorAll(rowSelector)] : []
+        return rows.some((row) => /[|·~]/.test(row.textContent.slice(1, -1)))
+      },
+      { timeout: 10000 },
+      args,
+    )
+    await waitFrames(p, 2)
+    const beforeResize = await p.evaluate(probe, args)
+    check('static 390px', beforeResize)
+
+    await p.setViewport({ width: 300, height: 844 })
+    // Settle once the grid has re-measured to the narrower column count.
+    const priorCols = beforeResize.cols
+    await p.waitForFunction(
+      ({ hostSelector, rowSelector, oldCols }) => {
+        const host = document.querySelector(hostSelector)
+        const row = host?.querySelector(rowSelector)
+        return !!row && row.textContent.length > 0 && row.textContent.length !== oldCols
+      },
+      { timeout: 10000 },
+      { ...args, oldCols: priorCols },
+    )
+    await waitFrames(p, 2)
+    check('after resize 300px', await p.evaluate(probe, args))
+
+    // Let the rain run across the resized grid to catch stale-column drops.
+    await waitFrames(p, 45)
+    check('after resize + 45 frames', await p.evaluate(probe, args))
+
+    await p.screenshot({
+      path: shotPath,
+      clip: { x: 0, y: 0, width: 300, height: 500 },
+    })
+    console.log(`screenshot: ${shotPath}`)
+  } finally {
+    await p.close()
+  }
+})
+
+console.log(`inspect-border: ${pass} passed, ${fail} failed`)
+if (fail > 0) process.exitCode = 1
