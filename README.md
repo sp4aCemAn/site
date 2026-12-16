@@ -2,12 +2,30 @@
 
 My personal site, basically everything is rendered with text lol wanted to play with [pretext](https://github.com/chenglou/pretext). Pretty dope library
 
+## Quickstart
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+Docker dev: `make run` (`make down` stops it and drops the `node_modules`/`.next` volumes).
+Static export: `npm run build` → `out/`.
+Dev-only Chrome probes (not site dependencies): `npm install --no-save puppeteer-core`, then
+`node scripts/perf.mjs [url] [throttle]` / `node scripts/dump-screen.mjs [url] [out.txt]` /
+`node tests/*.mjs [url]` — see [vibe coding](docs/dev-guidelines/vibe-coding.md).
+
+More in [AGENTS.md](AGENTS.md) and the docs: [overview](docs/architecture/overview.md),
+[components](docs/lms/components.md), [markdown](docs/lms/markdown-rendering.md),
+[content delivery](docs/lms/content-delivery.md), [deployment](docs/architecture/deployment.md),
+[vibe coding](docs/dev-guidelines/vibe-coding.md).
+
 ## Tools used
 
 - [pretext](https://github.com/chenglou/pretext) — the text measurement library this whole site is
   built on: it decides how many columns fit and how every block wraps
 - [Next.js](https://nextjs.org) + React + TypeScript, exported to static files
-- [Tailwind CSS](https://tailwindcss.com) v4 — only for the black/white theme and the ink classes
+- [Tailwind CSS](https://tailwindcss.com) v4 — theme tokens, the ink classes and a few host/overlay utilities (grid content is not CSS-laid out)
 - [FIGlet](http://www.figlet.org) `Gothic` — the big-letter font; `assets/figlet/` holds the samples
 - Docker — reproducible dev environment
 
@@ -22,8 +40,10 @@ My personal site, basically everything is rendered with text lol wanted to play 
 
 ## Screens
 
-`/` · `/news` · `/news/[slug]` · `/projects` · `/coolstuff`
+`/` · `/news` · `/news/[slug]` · `/projects` · `/coolstuff` · `/dotfiles` · `/socials`
 
-`MENU` opens the nav, the social links and the `RAIN ON` / `RAIN OFF` toggle, so a closed screen
-shows nothing but `MENU`. The controls are real links and buttons with their chrome removed —
-hovering or tabbing to one just makes its label and box bold.
+`MENU` opens the nav (with an Email copy control before `socials` when `socials.email` is set) and
+the `RAIN ON` / `RAIN OFF` toggle, so a closed screen shows nothing but `MENU`. Clicking Email
+copies the address, flashes `COPIED` for a moment, and announces the copy to assistive tech; the
+`/socials` card's Email box copies the same address without the label flash. The controls are real links and buttons with
+their chrome removed — hovering or tabbing to one just makes its label and box bold.
