@@ -2,12 +2,27 @@
 
 My personal site, basically everything is rendered with text lol wanted to play with [pretext](https://github.com/chenglou/pretext). Pretty dope library
 
+## Quickstart
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+```
+
+Docker dev: `make run` (`make down` stops it and drops the `node_modules`/`.next` volumes).
+Static export: `npm run build` → `out/`.
+
+More in [AGENTS.md](AGENTS.md) and the docs: [overview](docs/architecture/overview.md),
+[components](docs/lms/components.md), [markdown](docs/lms/markdown-rendering.md),
+[content delivery](docs/lms/content-delivery.md), [deployment](docs/architecture/deployment.md),
+[vibe coding](docs/dev-guidelines/vibe-coding.md).
+
 ## Tools used
 
 - [pretext](https://github.com/chenglou/pretext) — the text measurement library this whole site is
   built on: it decides how many columns fit and how every block wraps
 - [Next.js](https://nextjs.org) + React + TypeScript, exported to static files
-- [Tailwind CSS](https://tailwindcss.com) v4 — only for the black/white theme and the ink classes
+- [Tailwind CSS](https://tailwindcss.com) v4 — theme tokens, the ink classes and a few host/overlay utilities (grid content is not CSS-laid out)
 - [FIGlet](http://www.figlet.org) `Gothic` — the big-letter font; `assets/figlet/` holds the samples
 - Docker — reproducible dev environment
 
