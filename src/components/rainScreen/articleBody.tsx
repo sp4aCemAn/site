@@ -1,5 +1,6 @@
 'use client'
 
+import { useMemo } from 'react'
 import MarkdownFlow, { flowHeight } from '@/components/text/markdownFlow'
 import TextButton from '@/components/text/textButton'
 import { useMonoSurface } from '@/components/text/monoSurface'
@@ -35,8 +36,11 @@ export default function ArticleBody({
   top?: number
 }) {
   const { metrics } = useMonoSurface()
-  const blocks = articleBlocks(article)
-  const rows = flowHeight(blocks, metrics)
+  const blocks = useMemo(() => articleBlocks(article), [article])
+  const rows = useMemo(
+    () => flowHeight(blocks, { cols: metrics.cols }),
+    [blocks, metrics.cols],
+  )
   const navRow = top + rows + 2
   const rightLabel = older ? 'OLDER →' : ''
   const rightCol = Math.max(2, metrics.cols - 3 - 2 - rightLabel.length)
