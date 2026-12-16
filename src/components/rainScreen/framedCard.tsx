@@ -5,33 +5,8 @@ import TextButton from '@/components/text/textButton'
 import { writeCells, type Cell } from '@/components/text/monoGrid'
 import { useMonoSurface, type Region } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
+import { copyText } from '@/components/rainScreen/clipboard'
 import type { CardLink } from '@/data/siteConfig'
-
-function legacyCopy(text: string) {
-  const ta = document.createElement('textarea')
-  ta.value = text
-  ta.setAttribute('readonly', '')
-  ta.setAttribute('aria-hidden', 'true')
-  ta.tabIndex = -1
-  ta.style.position = 'fixed'
-  ta.style.opacity = '0'
-  document.body.appendChild(ta)
-  try {
-    ta.select()
-    ta.setSelectionRange(0, text.length)
-    document.execCommand('copy')
-  } finally {
-    ta.remove()
-  }
-}
-
-function copyText(text: string) {
-  if (typeof navigator.clipboard?.writeText === 'function') {
-    navigator.clipboard.writeText(text).catch(() => legacyCopy(text))
-  } else {
-    legacyCopy(text)
-  }
-}
 
 export interface CardLine {
   /** Painted centered; an empty string reserves a blank row. */
