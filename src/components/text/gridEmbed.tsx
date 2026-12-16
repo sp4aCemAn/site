@@ -2,12 +2,13 @@
 
 import { useMemo } from 'react'
 import type { CSSProperties } from 'react'
+import { resolveEmbed, type EmbedKind } from '@/components/text/embedUrl'
 import { ringCells } from '@/components/text/monoGrid'
 import { useMonoSurface } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 import { PublicImage } from '@/utils/getImage'
 
-export type EmbedKind = 'video' | 'image' | 'frame'
+export { resolveEmbed, type EmbedKind } from '@/components/text/embedUrl'
 
 export interface GridEmbedProps {
   /** Stable id for the region. */
@@ -30,30 +31,6 @@ export interface GridEmbedProps {
   /** Rail text; defaults to `title`. */
   label?: string
   fit?: 'contain' | 'cover'
-}
-
-const IMAGE_RE = /\.(png|jpe?g|gif|webp|avif|svg)$/i
-const YOUTUBE_RE = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([\w-]{6,20})/
-const VIMEO_RE = /vimeo\.com\/(?:video\/)?(\d+)/
-
-/** Work out what a `src` is and the URL a browser should actually load. */
-export function resolveEmbed(src: string, kind?: EmbedKind): { kind: EmbedKind; url: string } {
-  const bareVideoId = /^[\w-]{11}$/.test(src)
-  const youtube = bareVideoId ? src : YOUTUBE_RE.exec(src)?.[1]
-  const vimeo = VIMEO_RE.exec(src)?.[1]
-  const resolved: EmbedKind =
-    kind ??
-    (youtube || vimeo
-      ? 'video'
-      : IMAGE_RE.test(src) || src.startsWith('/')
-        ? 'image'
-        : 'frame')
-
-  if (resolved === 'video') {
-    if (youtube) return { kind: 'video', url: `https://www.youtube-nocookie.com/embed/${youtube}` }
-    if (vimeo) return { kind: 'video', url: `https://player.vimeo.com/video/${vimeo}` }
-  }
-  return { kind: resolved, url: src }
 }
 
 /**
@@ -98,6 +75,7 @@ export default function GridEmbed({
   const startRow = anchor === 'bottom' ? metrics.rows - rows - row : row
 
   const fits =
+    embed !== null &&
     metrics.cols > 0 &&
     width > 3 &&
     rows > 2 &&
@@ -118,7 +96,7 @@ export default function GridEmbed({
   )
   useRegion(region)
 
-  if (!region || !fits || metrics.charWidth <= 0) return null
+  if (!region || !fits || !embed || metrics.charWidth <= 0) return null
 
   // One cell of clearance inside the border, sized in the grid's own units.
   const canvasStyle: CSSProperties = {
@@ -131,12 +109,30 @@ export default function GridEmbed({
 
   if (embed.kind === 'image') {
     return (
-      <div style={canvasStyle} className="relative overflow-hidden bg-black">
+      <div style={canvasStyle} className="overflow-hidden bg-black">
         <PublicImage src={embed.url} alt={title} fill sizes="100vw" style={{ objectFit: fit }} />
       </div>
     )
   }
 
+  if (embed.kind === 'video') {
+    return (
+      <iframe
+        src={embed.url}
+        title={title}
+        style={{ ...canvasStyle, border: 0 }}
+        className="bg-black"
+        loading="lazy"
+        referrerPolicy="strict-origin-when-cross-origin"
+        sandbox="allow-scripts allow-same-origin allow-presentation allow-popups"
+        allow="encrypted-media; picture-in-picture; fullscreen"
+        allowFullScreen
+      />
+    )
+  }
+
+  // Unknown https frame embeds stay in an opaque origin: scripts are allowed,
+  // but never `allow-same-origin` (and never top navigation) with them.
   return (
     <iframe
       src={embed.url}
@@ -145,8 +141,7 @@ export default function GridEmbed({
       className="bg-black"
       loading="lazy"
       referrerPolicy="strict-origin-when-cross-origin"
-      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; fullscreen"
-      allowFullScreen
+      sandbox="allow-scripts allow-popups"
     />
   )
 }
