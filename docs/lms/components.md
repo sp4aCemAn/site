@@ -29,11 +29,12 @@ Everything visible is a *region* of the character grid or a producer of cells in
   frame with buttons inside) therefore paint as several non-overlapping regions — and the gaps
   between them are declared as extra `mask` rects on one of the regions, so the rain is kept
   out of cells that belong to the composite but are painted by nobody.
-- **Framed screens fill the interior to the ring.** A framed surface (`border && cols >= 7 &&
-  rows >= 7`) masks its ring and confines rain to columns `1..cols-2`, rows `1..rows-2` —
-  adjacent to the ring, never painted on it. Burst puddles paint on the bottom interior row
-  (`rows-2` framed, `rows-1` unframed). Unframed surfaces are full bleed (`0..cols-1`,
-  `0..rows-1`).
+- **Framed screens keep a side gap beside the vertical borders.** A framed surface
+  (`border && cols >= 7 && rows >= 7`) masks its ring and confines rain to columns
+  `2..cols-3`, rows `1..rows-2` — a one-cell dry gap beside the left/right vertical borders,
+  while rain meets the top/bottom ring rows without painting on them. Burst puddles paint on
+  the bottom interior row (`rows-2` framed, `rows-1` unframed). Unframed surfaces are full
+  bleed (`0..cols-1`, `0..rows-1`).
 - **Draws are cached; keep regions memoized and `draw` pure.** The surface keeps one persistent
   base cell matrix per geometry and caches each region's `draw(state)` per state in a `WeakMap`
   keyed by the memoized region object, so a new region object invalidates its cache. Region
