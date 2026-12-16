@@ -35,10 +35,10 @@ share one coordinate system — and so does the rain.
 3. Every frame the rain writes its cells into a scratch layer; a stable base layer (frame ring
    + region cells) wins wherever they overlap. Region rects and extra `mask` rects are keep-outs
    so rain never paints under a label, embed, or composite-card gap. On a framed screen
-   (`border && cols >= 7 && rows >= 7`) rain is confined to the inset interior — columns
-   `2..cols-3`, rows `2..rows-3` — keeping one dry cell between rain and the ring, with burst
-   puddles on the bottom interior row (`rows-3`); unframed screens are full bleed
-   (`0..cols-1`, `0..rows-1`).
+   (`border && cols >= 7 && rows >= 7`) rain fills the interior up to the ring — columns
+   `1..cols-2`, rows `1..rows-2` — while the ring mask keeps the border protected; burst
+   puddles paint on the bottom interior row (`rows-2` framed, `rows-1` unframed). Unframed
+   screens are full bleed (`0..cols-1`, `0..rows-1`).
 4. Rows are recomposed only when their cells changed, unchanged rows keep their array identity,
    and ink depth uses 40 quantized greyscale classes rather than inline styles. Rain ink tracks
    the rows actually touched since the last clear; `RainGrid.commit()` returns the same snapshot
