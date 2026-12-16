@@ -5,7 +5,33 @@ import TextButton from '@/components/text/textButton'
 import { writeCells, type Cell } from '@/components/text/monoGrid'
 import { useMonoSurface, type Region } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
-import type { NavLink } from '@/data/siteConfig'
+import type { CardLink } from '@/data/siteConfig'
+
+function legacyCopy(text: string) {
+  const ta = document.createElement('textarea')
+  ta.value = text
+  ta.setAttribute('readonly', '')
+  ta.setAttribute('aria-hidden', 'true')
+  ta.tabIndex = -1
+  ta.style.position = 'fixed'
+  ta.style.opacity = '0'
+  document.body.appendChild(ta)
+  try {
+    ta.select()
+    ta.setSelectionRange(0, text.length)
+    document.execCommand('copy')
+  } finally {
+    ta.remove()
+  }
+}
+
+function copyText(text: string) {
+  if (typeof navigator.clipboard?.writeText === 'function') {
+    navigator.clipboard.writeText(text).catch(() => legacyCopy(text))
+  } else {
+    legacyCopy(text)
+  }
+}
 
 export interface CardLine {
   /** Painted centered; an empty string reserves a blank row. */
@@ -22,7 +48,7 @@ export interface FramedCardProps {
   /** Text rows inside the card, top down. */
   lines: CardLine[]
   /** One `╔═╗` box per link, wrapped into centered lines inside the card. */
-  links: NavLink[]
+  links: CardLink[]
   /** Row the card's top rail occupies. */
   row?: number
 }
@@ -227,13 +253,15 @@ export default function FramedCard({
         <Fragment key={`${id}-line-${lineIndex}`}>
           {slots.map((slot) => {
             const link = links[slot.index]
+            const copy = link.copy
             return (
               <TextButton
-                key={`${id}-${link.href}`}
-                id={`${id}-${link.href}`}
+                key={`${id}-${link.href ?? link.label}`}
+                id={`${id}-${link.href ?? link.label}`}
                 label={link.label.toUpperCase()}
                 href={link.href}
-                external={!link.href.startsWith('/')}
+                onClick={copy ? () => copyText(copy) : undefined}
+                external={!!link.href && !link.href.startsWith('/')}
                 // slot.col is relative to the interior; +1 for the left rail,
                 // +1 for the button's own pad of 1.
                 col={startCol + slot.col + 2}

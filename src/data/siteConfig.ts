@@ -2,6 +2,7 @@
 // Edit this file to make the site yours — every screen reads its content here.
 
 export interface Socials {
+  email?: string;
   discordUrl?: string;
   githubUrl?: string;
   twitterUrl?: string;
@@ -15,6 +16,13 @@ export interface Socials {
 export interface NavLink {
   label: string;
   href: string;
+}
+
+/** A link box in a FramedCard: navigates with `href`, or copies `copy` on click. */
+export interface CardLink {
+  label: string;
+  href?: string;
+  copy?: string;
 }
 
 export interface ScreenContent {
@@ -52,6 +60,7 @@ export const site = {
 };
 
 export const socials: Socials = {
+  email: "jamesshufeltiii@gmail.com",
   discordUrl: "https://discord.com/users/389552006781599764",
   githubUrl: "https://github.com/sp4aceman",
   twitterUrl: "",
@@ -143,18 +152,23 @@ export const getNewsItems = () =>
 /** Social fields that are set become link boxes (the MENU socials row and the
  * socials contact card). Empty strings are skipped, so filling a field in this
  * file is all it takes to put a link on screen. */
-export const getSocialLinks = (): NavLink[] =>
-  (
-    [
-      ["Discord", socials.discordUrl],
-      ["GitHub", socials.githubUrl],
-      ["Twitter", socials.twitterUrl],
-      ["LinkedIn", socials.linkedinUrl],
-      ["Instagram", socials.instagramUrl],
-      ["Bluesky", socials.blueskyUrl],
-      ["Facebook", socials.facebookUrl],
-      ["TikTok", socials.tiktokUrl]
-    ] as [string, string | undefined][]
-  )
-    .filter((entry): entry is [string, string] => Boolean(entry[1]))
-    .map(([label, href]) => ({ label, href }));
+export const getSocialLinks = (): CardLink[] => {
+  const links: CardLink[] = [];
+  if (socials.email) links.push({ label: "Email", copy: socials.email });
+  return links.concat(
+    (
+      [
+        ["Discord", socials.discordUrl],
+        ["GitHub", socials.githubUrl],
+        ["Twitter", socials.twitterUrl],
+        ["LinkedIn", socials.linkedinUrl],
+        ["Instagram", socials.instagramUrl],
+        ["Bluesky", socials.blueskyUrl],
+        ["Facebook", socials.facebookUrl],
+        ["TikTok", socials.tiktokUrl]
+      ] as [string, string | undefined][]
+    )
+      .filter((entry): entry is [string, string] => Boolean(entry[1]))
+      .map(([label, href]) => ({ label, href }))
+  );
+};

@@ -12,6 +12,13 @@ const STRIDE = 4
 const BOX_ROWS = 3
 const GAP = PAD * 2 + 2
 
+export interface ControlLink {
+  label: string
+  href?: string
+  onClick?: () => void
+}
+
+
 /** One line of link buttons, `baseRow` cells up from the bottom edge. */
 function LinkLine({
   links,
@@ -19,7 +26,7 @@ function LinkLine({
   slots,
   baseRow,
 }: {
-  links: NavLink[]
+  links: ControlLink[]
   labels: string[]
   slots: { index: number; col: number }[]
   baseRow: number
@@ -30,11 +37,12 @@ function LinkLine({
         const link = links[slot.index]
         return (
           <TextButton
-            key={`${baseRow}-${link.href}`}
-            id={`row${baseRow}-${link.href}`}
+            key={`${baseRow}-${link.href ?? link.label}`}
+            id={`row${baseRow}-${link.href ?? link.label}`}
             label={labels[slot.index]}
             href={link.href}
-            external={/^https?:\/\//.test(link.href)}
+            onClick={link.onClick}
+            external={!!link.href && /^https?:\/\//.test(link.href)}
             col={slot.col}
             row={baseRow}
             anchor="bottom"
@@ -57,7 +65,7 @@ export default function ScreenControls({
   links = [],
 }: {
   nav: NavLink[]
-  links?: NavLink[]
+  links?: ControlLink[]
 }) {
   const { metrics, raining, toggleRain, reserveFooter } = useMonoSurface()
   const [menuOpen, setMenuOpen] = useState(false)
@@ -76,10 +84,10 @@ export default function ScreenControls({
   // How far up from the bottom edge the open controls reach.
   const footer = menuOpen
     ? Math.max(
-        4,
-        navBase + (navLines.length - 1) * STRIDE + BOX_ROWS,
-        linksBase + Math.max(0, linkLines.length - 1) * STRIDE + BOX_ROWS,
-      )
+      4,
+      navBase + (navLines.length - 1) * STRIDE + BOX_ROWS,
+      linksBase + Math.max(0, linkLines.length - 1) * STRIDE + BOX_ROWS,
+    )
     : 4
   useEffect(() => {
     reserveFooter('controls', footer)

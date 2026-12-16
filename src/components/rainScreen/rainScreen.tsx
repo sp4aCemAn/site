@@ -10,6 +10,7 @@ import {
   type CSSProperties,
   type ReactNode,
 } from 'react'
+
 import {
   GRID_FONT_VAR,
   MONO,
@@ -19,6 +20,7 @@ import {
   type Cell,
   type Metrics,
 } from '@/components/text/monoGrid'
+
 import {
   MonoSurfaceProvider,
   stampRegions,
@@ -26,6 +28,7 @@ import {
   type Region,
   type RegionState,
 } from '@/components/text/monoSurface'
+
 import { RainGrid, type Run } from '@/components/rainScreen/rainGrid'
 
 type Active = { id: string | null; state: RegionState }
