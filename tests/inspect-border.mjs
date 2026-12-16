@@ -5,8 +5,8 @@
 // Current RainScreen invariants being checked:
 //  - outer ring: top/bottom rows are `+---...+`, middle rows start/end with `|`;
 //  - every row keeps the same width after the window narrows (cols from row 0);
-//  - rain fills the interior up to the ring, but never paints on it: middle-row
-//    ring cells stay `|` and the top/bottom rows stay `+`/`-` only;
+//  - rain stays a full cell away from the ring: columns 1 and cols-2 of middle
+//    rows stay blank of rain glyphs (`|`, `·`, `~`);
 //  - resize never leaves stale-width rows or drops painting outside the grid.
 //
 // Dev-only dependency (never a site dependency):
@@ -37,6 +37,7 @@ const probe = ({ hostSelector, rowSelector }) => {
   let badFrameRows = 0
   let frameIntegrity = 0
   let widthMismatch = 0
+  let marginBleed = 0
   let rainInk = 0
   const violations = []
 
@@ -70,7 +71,17 @@ const probe = ({ hostSelector, rowSelector }) => {
         violations.push(`row ${r}: missing side frame`)
       }
     }
-    rainInk += (line.slice(1, cols - 1).match(rainGlyph) || []).length
+    const leftMargin = line[1] ?? ''
+    const rightMargin = line[cols - 2] ?? ''
+    if (rainGlyph.test(leftMargin) || rainGlyph.test(rightMargin)) {
+      marginBleed += 1
+      if (violations.length < 30) {
+        violations.push(
+          `row ${r}: rain in margin (left "${leftMargin}", right "${rightMargin}")`,
+        )
+      }
+    }
+    rainInk += (line.slice(1, cols - 1).match(/[|·~]/g) || []).length
   })
 
   return {
@@ -80,6 +91,7 @@ const probe = ({ hostSelector, rowSelector }) => {
     badFrameRows,
     frameIntegrity,
     widthMismatch,
+    marginBleed,
     violations,
   }
 }
@@ -92,6 +104,7 @@ const check = (label, result) => {
   if (result.badFrameRows) problems.push(`badFrameRows=${result.badFrameRows}`)
   if (result.frameIntegrity) problems.push(`frameIntegrity=${result.frameIntegrity}`)
   if (result.widthMismatch) problems.push(`widthMismatch=${result.widthMismatch}`)
+  if (result.marginBleed) problems.push(`marginBleed=${result.marginBleed}`)
   if (result.rows < 7 || result.cols < 7) {
     problems.push(`grid too small (${result.cols}x${result.rows})`)
   }
@@ -102,6 +115,7 @@ const check = (label, result) => {
     badFrameRows: result.badFrameRows,
     frameIntegrity: result.frameIntegrity,
     widthMismatch: result.widthMismatch,
+    marginBleed: result.marginBleed,
   }
   if (problems.length) {
     fail += 1
