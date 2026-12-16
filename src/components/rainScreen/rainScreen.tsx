@@ -274,7 +274,7 @@ export default function RainScreen({
     g.resize(cols, rows)
 
     // The frame is text like everything else, so it lives inside the grid:
-    // rain stays a full cell away from the ring, never painting on or beside it.
+    // rain fills the cells inside the ring without ever painting on it.
     const framed = border && cols >= 7 && rows >= 7
 
     // One cell matrix lives for the lifetime of this geometry. Full rebuilds
@@ -362,12 +362,12 @@ export default function RainScreen({
     const g = gridRef.current
 
     // The frame is text like everything else, so it lives inside the grid:
-    // rain stays a full cell away from the ring, never painting on or beside it.
+    // rain fills the cells inside the ring without ever painting on it.
     const framed = border && cols >= 7 && rows >= 7
-    const innerLeft = framed ? 2 : 0
-    const innerRight = framed ? cols - 3 : cols - 1
-    const innerTop = framed ? 2 : 0
-    const innerBottom = framed ? rows - 3 : rows - 1
+    const innerLeft = framed ? 1 : 0
+    const innerRight = framed ? cols - 2 : cols - 1
+    const innerTop = framed ? 1 : 0
+    const innerBottom = framed ? rows - 2 : rows - 1
 
     const renderFrame = () => setPainted(g.commit())
 
@@ -415,8 +415,8 @@ export default function RainScreen({
       }
 
       for (const drop of dropsRef.current) {
-        // Columns survive a window resize; a stale one must not paint into
-        // the margin or onto the ring of the narrower grid.
+        // Columns survive a window resize; a stale one must not paint outside
+        // the interior or onto the ring of the narrower grid.
         if (drop.col < innerLeft || drop.col > innerRight) continue
         const tip = Math.floor(drop.row)
         for (let k = 0; k < drop.length; k++) {
