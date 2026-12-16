@@ -4,6 +4,8 @@ import type { Rect } from '@/components/text/monoSurface'
 
 export type Run = { text: string; cls: string }
 
+const EMPTY_ROW: Cell[] = []
+
 function runsEqual(a: Run[], b: Run[]): boolean {
   if (a.length !== b.length) return false
   for (let i = 0; i < a.length; i++) {
@@ -27,20 +29,25 @@ export class RainGrid {
 
   private base: Cell[][] = []
   private ink: (Cell[] | null)[] = []
+  private inkRows: number[] = []
   private blocked = new Uint8Array(0)
   private dirty = new Uint8Array(0)
-  private lastDirty: number[] = []
   private out: Run[][] = []
+  private snapshot: Run[][] = []
 
   resize(cols: number, rows: number) {
+    if (cols === this.cols && rows === this.rows) return
     this.cols = cols
     this.rows = rows
-    this.base = Array.from({ length: rows }, () => new Array(cols).fill(null))
+    // `setBase` supplies the real cells immediately after `resize`; keeping an
+    // empty layer here avoids allocating the base grid twice on every resize.
+    this.base = []
     this.ink = new Array(rows).fill(null)
+    this.inkRows = []
     this.blocked = new Uint8Array(cols * rows)
     this.dirty = new Uint8Array(rows)
-    this.lastDirty = []
     this.out = Array.from({ length: rows }, () => [])
+    this.snapshot = this.out.slice()
   }
 
   /**
@@ -74,6 +81,7 @@ export class RainGrid {
     if (!cells) {
       cells = new Array(this.cols).fill(null)
       this.ink[row] = cells
+      this.inkRows.push(row)
     }
     const prev = cells[col]
     if (!prev || prev.opacity < opacity) {
@@ -82,34 +90,40 @@ export class RainGrid {
     }
   }
 
-  /** Drop every rain cell from the rows painted last frame. */
+  /**
+   * Drop every rain cell painted since the last clear. Rows that were never
+   * touched stay unallocated, so clearing is proportional to active rain only.
+   */
   clearInk() {
-    for (const r of this.lastDirty) {
-      const cells = this.ink[r]
-      if (!cells) continue
-      cells.fill(null)
+    for (const r of this.inkRows) {
+      if (!this.ink[r]) continue
+      this.ink[r] = null
       this.dirty[r] = 1
     }
+    this.inkRows.length = 0
   }
 
   /** Compose the marked rows into runs; unchanged rows keep their array. */
   commit(): Run[][] {
+    let changed = false
     for (let r = 0; r < this.rows; r++) {
       if (!this.dirty[r]) continue
       const runs = this.buildRow(r)
-      this.out[r] = runsEqual(runs, this.out[r]) ? this.out[r] : runs
+      if (!runsEqual(runs, this.out[r])) {
+        this.out[r] = runs
+        changed = true
+      }
       this.dirty[r] = 0
     }
-    this.lastDirty = this.out.reduce<number[]>((acc, _runs, r) => {
-      if (this.ink[r]) acc.push(r)
-      return acc
-    }, [])
-    return this.out.slice()
+    if (changed || this.snapshot.length !== this.rows) {
+      this.snapshot = this.out.slice()
+    }
+    return this.snapshot
   }
 
   private buildRow(r: number): Run[] {
     const inkRow = this.ink[r]
-    const baseRow = this.base[r]
+    const baseRow = this.base[r] ?? EMPTY_ROW
     const runs: Run[] = []
     let text = ''
     let cls = ''

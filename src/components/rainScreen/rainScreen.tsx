@@ -249,6 +249,8 @@ export default function RainScreen({
     }
   }, [])
 
+  // Grid geometry and stable base layer. Kept separate from the rain timer so
+  // toggling rain or visibility never resizes or rebuilds the whole grid.
   useEffect(() => {
     if (!ready) return
     const g = gridRef.current
@@ -257,10 +259,6 @@ export default function RainScreen({
     // The frame is text like everything else, so it lives inside the grid:
     // rain stays a full cell away from the ring, never painting on or beside it.
     const framed = border && cols >= 7 && rows >= 7
-    const innerLeft = framed ? 2 : 0
-    const innerRight = framed ? cols - 3 : cols - 1
-    const innerTop = framed ? 2 : 0
-    const innerBottom = framed ? rows - 3 : rows - 1
 
     const rebuildBase = () => {
       const cells: Cell[][] = Array.from({ length: rows }, () => emptyRow(cols))
@@ -306,6 +304,25 @@ export default function RainScreen({
 
     const renderFrame = () => setPainted(g.commit())
     renderRef.current = renderFrame
+    return () => {
+      if (baseRef.current === rebuildBase) baseRef.current = null
+      if (renderRef.current === renderFrame) renderRef.current = null
+    }
+  }, [ready, cols, rows, border])
+
+  useEffect(() => {
+    if (!ready) return
+    const g = gridRef.current
+
+    // The frame is text like everything else, so it lives inside the grid:
+    // rain stays a full cell away from the ring, never painting on or beside it.
+    const framed = border && cols >= 7 && rows >= 7
+    const innerLeft = framed ? 2 : 0
+    const innerRight = framed ? cols - 3 : cols - 1
+    const innerTop = framed ? 2 : 0
+    const innerBottom = framed ? rows - 3 : rows - 1
+
+    const renderFrame = () => setPainted(g.commit())
 
     if (mode === 'burst' && raining) {
       // One wave: every column may release a drop from above the screen.
@@ -382,13 +399,12 @@ export default function RainScreen({
       )
     }
 
-    // Stopped, or nothing on screen to draw: paint once, run no timer.
+    // Stopped, or nothing on screen to draw: clear any last frame's rain,
+    // paint once, and run no timer.
     if (!raining || !visible) {
+      g.clearInk()
       renderFrame()
-      return () => {
-        renderRef.current = null
-        baseRef.current = null
-      }
+      return
     }
 
     let id: ReturnType<typeof setInterval> | null = null
@@ -409,10 +425,8 @@ export default function RainScreen({
 
     return () => {
       if (id !== null) clearInterval(id)
-      renderRef.current = null
-      baseRef.current = null
     }
-  }, [grid, ready, cols, rows, density, frameMs, mode, border, raining, visible])
+  }, [ready, cols, rows, density, frameMs, mode, border, raining, visible])
 
   // A hover or Tab focus must repaint even when nothing is falling.
   useEffect(() => {
