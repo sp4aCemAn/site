@@ -25,8 +25,13 @@ make run    # docker compose up
 `NEXT_PUBLIC_BASE_PATH=/<repo>` (plus `NEXT_PUBLIC_SITE_URL=https://<user>.github.io` for the
 sitemap and `metadataBase`) at build time so public asset paths such as `/image3.jpg` (from
 `public/image3.jpg`) and `getPublicPath()`/`PublicImage` resolve under the project subdirectory.
+`getPublicPath()` treats only `http(s)://` URLs (case-insensitive) as absolute, strips trailing
+slashes from `NEXT_PUBLIC_BASE_PATH`, and collapses protocol-relative `//` prefixes to a single
+slash before prefixing. Markdown/embed images must be local root-relative paths (`/path`, never
+`//` or a remote URL), so they pick up `basePath` through `PublicImage`.
 `trailingSlash: true` means URLs end in `/` — which is what `TextButton` normalizes internal
-hrefs to.
+root-relative hrefs to (`http(s)`/`mailto` hrefs are left untouched; unsafe hrefs render as
+non-navigable text).
 
 ## 3. Vercel or any static host
 Point it at `out/` (or let the framework preset run the same build). Dynamic features are

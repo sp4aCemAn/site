@@ -11,6 +11,9 @@ npm run dev        # http://localhost:3000
 
 Docker dev: `make run` (`make down` stops it and drops the `node_modules`/`.next` volumes).
 Static export: `npm run build` → `out/`.
+Dev-only Chrome probes (not site dependencies): `npm install --no-save puppeteer-core`, then
+`node scripts/perf.mjs [url] [throttle]` / `node scripts/dump-screen.mjs [url] [out.txt]` /
+`node tests/*.mjs [url]` — see [vibe coding](docs/dev-guidelines/vibe-coding.md).
 
 More in [AGENTS.md](AGENTS.md) and the docs: [overview](docs/architecture/overview.md),
 [components](docs/lms/components.md), [markdown](docs/lms/markdown-rendering.md),
@@ -37,8 +40,10 @@ More in [AGENTS.md](AGENTS.md) and the docs: [overview](docs/architecture/overvi
 
 ## Screens
 
-`/` · `/news` · `/news/[slug]` · `/projects` · `/coolstuff`
+`/` · `/news` · `/news/[slug]` · `/projects` · `/coolstuff` · `/dotfiles` · `/socials`
 
-`MENU` opens the nav, the social links and the `RAIN ON` / `RAIN OFF` toggle, so a closed screen
-shows nothing but `MENU`. The controls are real links and buttons with their chrome removed —
-hovering or tabbing to one just makes its label and box bold.
+`MENU` opens the nav (with an Email copy control before `socials` when `socials.email` is set) and
+the `RAIN ON` / `RAIN OFF` toggle, so a closed screen shows nothing but `MENU`. Clicking Email
+copies the address, flashes `COPIED` for a moment, and announces the copy to assistive tech; the
+`/socials` card's Email box copies the same address without the label flash. The controls are real links and buttons with
+their chrome removed — hovering or tabbing to one just makes its label and box bold.
