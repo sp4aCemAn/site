@@ -1,6 +1,6 @@
 'use client'
 
-import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react'
+import { Children, isValidElement, useEffect, useState, type ReactNode } from 'react'
 import BigText, { pickBigFont, type BigFont } from '@/components/text/bigText'
 import GridText from '@/components/text/gridText'
 import { useMonoSurface } from '@/components/text/monoSurface'
@@ -84,29 +84,20 @@ export default function TextScreen({
   frame = true,
   className = '',
 }: TextScreenProps) {
-  const [emailCopied, setEmailCopied] = useState(false)
-  const copiedTimer = useRef<number | null>(null)
-  const mounted = useRef(true)
+  const [copiedAt, setCopiedAt] = useState<number | null>(null)
+  const emailCopied = copiedAt !== null
 
   useEffect(() => {
-    mounted.current = true
-    return () => {
-      mounted.current = false
-      if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current)
-    }
-  }, [])
+    if (copiedAt === null) return
+    const timer = window.setTimeout(() => setCopiedAt(null), COPIED_MS)
+    return () => window.clearTimeout(timer)
+  }, [copiedAt])
 
   const copyEmail = () => {
     const email = socials.email
     if (!email) return
     void copyText(email).then((copied) => {
-      if (!copied || !mounted.current) return
-      setEmailCopied(true)
-      if (copiedTimer.current !== null) window.clearTimeout(copiedTimer.current)
-      copiedTimer.current = window.setTimeout(() => {
-        copiedTimer.current = null
-        setEmailCopied(false)
-      }, COPIED_MS)
+      if (copied) setCopiedAt(Date.now())
     })
   }
 
