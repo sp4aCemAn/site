@@ -172,6 +172,8 @@ export interface CoolProject {
   url: string;
   /** Optional embed frame size in cells: [cols, rows], with the 2-row border included. */
   size?: [number, number];
+  /** Optional link rendered below the embed (e.g. an artist credit). */
+  credit?: { label: string; href: string };
 }
 
 /** /coolstuff easter egg: each project is a title, blurb and live frame embed. */
@@ -182,6 +184,7 @@ export const coolProjects: CoolProject[] = [
     blurb: "A small vibe-coded web audio player. Utilizing webgpu for graphics rendering",
     // ?src= points the player at the song on this site; requires the player's src feature to be deployed
     url: "https://sp4aceman.github.io/webaudioplayer/?src=https%3A%2F%2Fsp4aceman.com%2Fmusic%2F7-3.m4a",
-    size: [70, 40]
+    size: [70, 40],
+    credit: { label: "SONG: BANDMEAT", href: "https://www.instagram.com/bandmeat/" }
   }
 ];

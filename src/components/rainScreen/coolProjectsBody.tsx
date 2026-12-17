@@ -7,6 +7,7 @@ import GridText from '@/components/text/gridText'
 import MarkdownFlow, { flowHeight, flowTextCols } from '@/components/text/markdownFlow'
 import { wrapLines } from '@/components/text/markdownGrid'
 import { useMonoSurface } from '@/components/text/monoSurface'
+import TextButton from '@/components/text/textButton'
 import type { CoolProject, ScreenContent } from '@/data/siteConfig'
 
 const NO_BLURB: string[] = []
@@ -14,6 +15,10 @@ const FRAME_ASPECT = 16 / 9
 const FRAME_MAX_COLS = 54
 const FRAME_MIN_COLS = 12
 const PROJECT_GAP = 3
+/** Gap between an embed and its credit row. */
+const CREDIT_GAP = 1
+/** TextButton box height: label row plus one pad row above and below. */
+const CREDIT_ROWS = 3
 
 type CoolMetrics = {
   cols: number
@@ -103,6 +108,7 @@ export default function CoolProjectsBody({
       embedRow: number
       embedCols: number
       embedRows: number
+      creditRow: number | null
     }[] = []
     let cursor = top + introRows + 2
     live.forEach((project, index) => {
@@ -113,6 +119,7 @@ export default function CoolProjectsBody({
       const titleRow = cursor
       const blurbRow = titleRow + titleLines.length + 1
       const embedRow = blurbRow + blurbLines.length + (blurbLines.length ? 1 : 0)
+      const creditRow = project.credit ? embedRow + size.rows + CREDIT_GAP : null
       items.push({
         project,
         index,
@@ -123,8 +130,13 @@ export default function CoolProjectsBody({
         embedRow,
         embedCols: size.cols,
         embedRows: size.rows,
+        creditRow,
       })
-      cursor = embedRow + size.rows + PROJECT_GAP
+      cursor =
+        embedRow +
+        size.rows +
+        (creditRow === null ? 0 : CREDIT_GAP + CREDIT_ROWS) +
+        PROJECT_GAP
     })
     return items
   }, [introRows, live, metrics, textCols, top])
@@ -145,6 +157,7 @@ export default function CoolProjectsBody({
           embedRow,
           embedCols,
           embedRows,
+          creditRow,
         }) => (
           <Fragment key={`${prefix}-project-${index}`}>
             <GridText
@@ -179,6 +192,17 @@ export default function CoolProjectsBody({
               align="center"
               row={embedRow}
             />
+            {creditRow !== null && project.credit ? (
+              <TextButton
+                id={`${prefix}-project-${index}-credit`}
+                label={project.credit.label}
+                href={project.credit.href}
+                external
+                row={creditRow}
+                align="center"
+                pad={2}
+              />
+            ) : null}
           </Fragment>
         ),
       )}
