@@ -72,6 +72,37 @@ Everything visible is a *region* of the character grid or a producer of cells in
 - **Depth is greyscale**: pick an opacity and let `inkClass` quantize it to the 40 `.pt-i*`
   classes; do not write inline styles per glyph run.
 
+## Mobile layout
+The narrow-viewport layout is viewport-driven, not fit-driven. `screenTitleContext.ts`
+(`ScreenTitleContext` + `useScreenTitle` + `useMobileLayout`) is the shared contract between
+`ScreenTitle` in `textScreen.tsx` and `framedCard.tsx`: `TextScreen` measures
+`window.matchMedia('(max-width: 767px)')` (CSS px, matching Tailwind's `md` edge — independent of
+grid `cols`/`fontSize`) and provides `{ title, fonts, cardCarriesTitle, mobile }` to its subtree.
+- **Card screens relocate the title on mobile.** `TextScreen` sets `cardCarriesTitle` when its
+  direct children include a `FramedCard` (`Children.toArray(children)` element-type check). When
+  `mobile && cardCarriesTitle`, `ScreenTitle` renders `null` and `FramedCard` paints
+  `title.toUpperCase()` bold in its top-rail label. On desktop (`>= 768px`) the normal
+  `BigText`/fallback title is kept, and `FramedCard` uses its optional `label` prop instead
+  (default `''` = no label; `/dotfiles` and `/socials` pass none).
+- **Why viewport-based:** gothic `socials` (34 cols) and `dotfiles` (39 cols) still fit a ~390px
+  phone (~46 cols), so a "title font fits" check never activated on phones and left the desktop
+  title active. An earlier fit-based iteration was replaced by the viewport breakpoint.
+
+### Known issues / open items
+- Only direct `FramedCard` children are detected (`Children.toArray(children)` + element-type
+  check); a wrapped or conditionally nested card does not set `cardCarriesTitle`.
+- `useMobileLayout` starts `false` and flips in an effect after mount, so mobile can briefly
+  render/paint the desktop title and layout before settling.
+- On mobile the card keeps its default `row = 17`, leaving the omitted title's rows as blank space
+  at the top of the card.
+- No automated test covers the mobile switch: existing probes use desktop-ish widths, and
+  `tests/fonttest.mjs` only checks font metrics at 390px.
+- `ScreenTitle` is hidden on mobile even when the title would fit, and only card screens relocate
+  it — all other screens (`/`, `/news`, `/news/[slug]`, `/projects`, `/coolstuff`) still use the
+  `BigText`/fallback title at every width.
+- The breakpoint is fixed at 767 CSS px, independent of the grid's measured columns or font size.
+- For non-card screens `cardCarriesTitle` is `false`, so the context flag changes nothing there.
+
 ## Accessibility
 Real elements, real order: `TextButton` classifies hrefs with `classifyHref`. Root-relative
 hrefs render `Link` with trailing-slash normalization unless `external` is set; other safe
