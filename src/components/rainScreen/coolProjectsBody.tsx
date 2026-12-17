@@ -212,7 +212,9 @@ export default function CoolProjectsBody({
                 href={project.credit.href}
                 external
                 row={creditRow}
-                align="center"
+                // Left-align the box with the prose; `col` is the label, pad shifts the border.
+                col={left + 2}
+                align="start"
                 pad={2}
               />
             ) : null}
@@ -223,7 +225,8 @@ export default function CoolProjectsBody({
                 href={project.repo.href}
                 external
                 row={repoRow}
-                align="center"
+                col={left + 2}
+                align="start"
                 pad={2}
               />
             ) : null}
