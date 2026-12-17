@@ -1,7 +1,6 @@
 'use client'
 
 import { Fragment, useCallback, useMemo } from 'react'
-import { pickBigFont } from '@/components/text/bigText'
 import TextButton from '@/components/text/textButton'
 import { writeCells, type Cell } from '@/components/text/monoGrid'
 import { useMonoSurface, type Region } from '@/components/text/monoSurface'
@@ -54,17 +53,12 @@ export default function FramedCard({
   const { metrics } = useMonoSurface()
   const rail = '║'
   const screenTitle = useScreenTitle()
-  // Mobile layout: when the glyph title no longer fits, the screen drops its
-  // top title and the card carries it as the rail label instead.
-  const compact =
-    screenTitle !== null &&
-    screenTitle.cardCarriesTitle &&
-    pickBigFont(screenTitle.fonts, screenTitle.title, metrics.cols, {
-      gap: 1,
-      lower: true,
-      pad: 2,
-    }) === null
-  const cardLabel = compact && screenTitle ? screenTitle.title.toUpperCase() : label
+  // Mobile layout: the screen drops its top title and the card carries it as
+  // the rail label instead.
+  const cardLabel =
+    screenTitle?.cardCarriesTitle && screenTitle.mobile
+      ? screenTitle.title.toUpperCase()
+      : label
 
   // Header block: top rail, a blank row, the text lines, a trailing blank row.
   const headerRows = 2 + lines.length + 1

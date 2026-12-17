@@ -8,7 +8,7 @@ import RainScreen from '@/components/rainScreen/rainScreen'
 import { copyText } from '@/components/rainScreen/clipboard'
 import FramedCard from '@/components/rainScreen/framedCard'
 import ScreenControls, { type ControlLink } from '@/components/rainScreen/screenControls'
-import { ScreenTitleContext } from '@/components/rainScreen/screenTitleContext'
+import { ScreenTitleContext, useMobileLayout } from '@/components/rainScreen/screenTitleContext'
 import { gothic } from '@/data/fonts/gothic'
 import { site, socials } from '@/data/siteConfig'
 
@@ -39,12 +39,16 @@ function ScreenTitle({
   title,
   fonts,
   cardCarriesTitle,
+  mobile,
 }: {
   title: string
   fonts: BigFont[]
   cardCarriesTitle: boolean
+  mobile: boolean
 }) {
   const { metrics } = useMonoSurface()
+  // On mobile the boxed layout carries the title in its card rail instead.
+  if (mobile && cardCarriesTitle) return null
   const font = pickBigFont(fonts, title, metrics.cols, { gap: 1, lower: true, pad: 2 })
 
   if (font) {
@@ -53,8 +57,6 @@ function ScreenTitle({
     )
   }
   if (metrics.cols <= 0) return null
-  // On mobile the boxed layout carries the title in its card rail instead.
-  if (cardCarriesTitle) return null
   // No glyph font fits: plain bold text keeps the title readable.
   return <GridText id="screen-title" text={title.toUpperCase()} row={4} bold cols={Math.max(title.length, 12)} />
 }
@@ -111,6 +113,7 @@ export default function TextScreen({
   const cardCarriesTitle = Children.toArray(children).some(
     (child) => isValidElement(child) && child.type === FramedCard,
   )
+  const mobile = useMobileLayout()
 
   return (
     <section
@@ -120,8 +123,13 @@ export default function TextScreen({
       className={`relative min-h-screen w-full overflow-hidden bg-black text-white ${className}`}
     >
       <RainScreen border={frame}>
-        <ScreenTitleContext.Provider value={{ title, fonts, cardCarriesTitle }}>
-          <ScreenTitle title={title} fonts={fonts} cardCarriesTitle={cardCarriesTitle} />
+        <ScreenTitleContext.Provider value={{ title, fonts, cardCarriesTitle, mobile }}>
+          <ScreenTitle
+            title={title}
+            fonts={fonts}
+            cardCarriesTitle={cardCarriesTitle}
+            mobile={mobile}
+          />
           {children}
         </ScreenTitleContext.Provider>
         <ScreenControls nav={menuNav(emailCopied, copyEmail)} />
