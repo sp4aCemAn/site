@@ -180,7 +180,8 @@ export const coolProjects: CoolProject[] = [
     title: "Web Audio Player",
     // PLACEHOLDER: owner to confirm blurb
     blurb: "A small vibe-coded web audio player. Utilizing webgpu for graphics rendering",
-    url: "https://sp4aceman.github.io/webaudioplayer/",
+    // ?src= points the player at the song on this site; requires the player's src feature to be deployed
+    url: "https://sp4aceman.github.io/webaudioplayer/?src=https%3A%2F%2Fsp4aceman.com%2Fmusic%2F7-3.m4a",
     size: [70, 40]
   }
 ];
