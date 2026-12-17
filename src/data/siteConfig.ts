@@ -179,7 +179,7 @@ export const coolProjects: CoolProject[] = [
   {
     title: "Web Audio Player",
     // PLACEHOLDER: owner to confirm blurb
-    blurb: "A small vibe-coded web audio player.",
+    blurb: "A small vibe-coded web audio player. Utilizing webgpu for graphics rendering",
     url: "https://sp4aceman.github.io/webaudioplayer/",
     size: [70, 40]
   }
