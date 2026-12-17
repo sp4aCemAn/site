@@ -17,6 +17,8 @@ const FRAME_MIN_COLS = 12
 const PROJECT_GAP = 3
 /** Gap between an embed and its credit row. */
 const CREDIT_GAP = 1
+/** Gap between a credit row and the repo row below it. */
+const REPO_GAP = 1
 /** TextButton box height: label row plus one pad row above and below. */
 const CREDIT_ROWS = 3
 
@@ -109,6 +111,7 @@ export default function CoolProjectsBody({
       embedCols: number
       embedRows: number
       creditRow: number | null
+      repoRow: number | null
     }[] = []
     let cursor = top + introRows + 2
     live.forEach((project, index) => {
@@ -120,6 +123,12 @@ export default function CoolProjectsBody({
       const blurbRow = titleRow + titleLines.length + 1
       const embedRow = blurbRow + blurbLines.length + (blurbLines.length ? 1 : 0)
       const creditRow = project.credit ? embedRow + size.rows + CREDIT_GAP : null
+      // With no credit, the repo row takes the credit row's place below the embed.
+      const repoRow = project.repo
+        ? creditRow !== null
+          ? creditRow + CREDIT_ROWS + REPO_GAP
+          : embedRow + size.rows + CREDIT_GAP
+        : null
       items.push({
         project,
         index,
@@ -131,12 +140,15 @@ export default function CoolProjectsBody({
         embedCols: size.cols,
         embedRows: size.rows,
         creditRow,
+        repoRow,
       })
-      cursor =
-        embedRow +
-        size.rows +
-        (creditRow === null ? 0 : CREDIT_GAP + CREDIT_ROWS) +
-        PROJECT_GAP
+      const blockBottom =
+        repoRow !== null
+          ? repoRow + CREDIT_ROWS
+          : creditRow !== null
+            ? creditRow + CREDIT_ROWS
+            : embedRow + size.rows
+      cursor = blockBottom + PROJECT_GAP
     })
     return items
   }, [introRows, live, metrics, textCols, top])
@@ -158,6 +170,7 @@ export default function CoolProjectsBody({
           embedCols,
           embedRows,
           creditRow,
+          repoRow,
         }) => (
           <Fragment key={`${prefix}-project-${index}`}>
             <GridText
@@ -199,6 +212,17 @@ export default function CoolProjectsBody({
                 href={project.credit.href}
                 external
                 row={creditRow}
+                align="center"
+                pad={2}
+              />
+            ) : null}
+            {repoRow !== null && project.repo ? (
+              <TextButton
+                id={`${prefix}-project-${index}-repo`}
+                label={project.repo.label}
+                href={project.repo.href}
+                external
+                row={repoRow}
                 align="center"
                 pad={2}
               />

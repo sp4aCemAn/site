@@ -174,6 +174,8 @@ export interface CoolProject {
   size?: [number, number];
   /** Optional link rendered below the embed (e.g. an artist credit). */
   credit?: { label: string; href: string };
+  /** Optional source-repo link rendered below the credit (or in its place). */
+  repo?: { label: string; href: string };
 }
 
 /** /coolstuff easter egg: each project is a title, blurb and live frame embed. */
@@ -185,6 +187,7 @@ export const coolProjects: CoolProject[] = [
     // ?src= points the player at the song on this site; requires the player's src feature to be deployed
     url: "https://sp4aceman.github.io/webaudioplayer/?src=https%3A%2F%2Fsp4aceman.com%2Fmusic%2F7-3.m4a",
     size: [70, 40],
-    credit: { label: "SONG: 7-3 BY BANDMEAT", href: "https://www.instagram.com/bandmeat/" }
+    credit: { label: "SONG: 7-3 BY BANDMEAT", href: "https://www.instagram.com/bandmeat/" },
+    repo: { label: "SOURCE: WEBAUDIOPLAYER", href: "https://github.com/sp4aCemAn/webaudioplayer/tree/main" }
   }
 ];
