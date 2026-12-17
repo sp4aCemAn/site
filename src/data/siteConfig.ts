@@ -170,6 +170,8 @@ export interface CoolProject {
   blurb: string;
   /** https:// URL of the embedded app, or empty to hide the project. */
   url: string;
+  /** Optional embed frame size in cells: [cols, rows], with the 2-row border included. */
+  size?: [number, number];
 }
 
 /** /coolstuff easter egg: each project is a title, blurb and live frame embed. */
@@ -178,6 +180,8 @@ export const coolProjects: CoolProject[] = [
     title: "Placeholder project",
     blurb: "A small vibe-coded experiment will be embedded here.",
     // PLACEHOLDER: owner replaces with a real project URL
-    url: "https://example.com/"
+    url: "https://example.com/",
+    // PLACEHOLDER size so the owner can see explicit [cols, rows] sizing working
+    size: [40, 20]
   }
 ];

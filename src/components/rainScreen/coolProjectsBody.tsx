@@ -15,6 +15,47 @@ const FRAME_MAX_COLS = 54
 const FRAME_MIN_COLS = 12
 const PROJECT_GAP = 3
 
+type CoolMetrics = {
+  cols: number
+  charWidth: number
+  lineHeight: number
+}
+
+function isValidSize(size: unknown): size is [number, number] {
+  return (
+    Array.isArray(size) &&
+    size.length === 2 &&
+    Number.isInteger(size[0]) &&
+    Number.isInteger(size[1]) &&
+    size[0] > 0 &&
+    size[1] > 0
+  )
+}
+
+/**
+ * Resolve a project's frame size in cells. Explicit valid [cols, rows] sizes
+ * are clamped to fit the surface (borders included); missing or invalid sizes
+ * fall back to the original aspect-based sizing. Returns null when the
+ * surface metrics are not ready or the fallback frame does not fit.
+ */
+export function resolveCoolSize(
+  size: CoolProject['size'],
+  metrics: CoolMetrics,
+): { cols: number; rows: number } | null {
+  if (metrics.cols <= 0 || metrics.charWidth <= 0 || metrics.lineHeight <= 0) return null
+  if (isValidSize(size)) {
+    return {
+      cols: Math.max(3, Math.min(size[0], metrics.cols - 2)),
+      rows: Math.max(3, size[1]),
+    }
+  }
+  const cols = Math.max(FRAME_MIN_COLS, Math.min(FRAME_MAX_COLS, metrics.cols - 4))
+  if (cols <= 3 || cols > metrics.cols - 2) return null
+  const innerWidth = (cols - 2) * metrics.charWidth
+  const innerRows = Math.max(1, Math.round(innerWidth / FRAME_ASPECT / metrics.lineHeight))
+  return { cols, rows: innerRows + 2 }
+}
+
 /**
  * /coolstuff body: the intro prose, then one block per live project — title,
  * blurb and a frame embed — flowing down the character grid. Projects with an
@@ -45,22 +86,13 @@ export default function CoolProjectsBody({
     [projects],
   )
 
-  const embedSize = useMemo(() => {
-    if (metrics.cols <= 0 || metrics.charWidth <= 0 || metrics.lineHeight <= 0) return null
-    const cols = Math.max(FRAME_MIN_COLS, Math.min(FRAME_MAX_COLS, metrics.cols - 4))
-    if (cols <= 3 || cols > metrics.cols - 2) return null
-    const innerWidth = (cols - 2) * metrics.charWidth
-    const innerRows = Math.max(1, Math.round(innerWidth / FRAME_ASPECT / metrics.lineHeight))
-    return { cols, rows: innerRows + 2 }
-  }, [metrics.cols, metrics.charWidth, metrics.lineHeight])
-
   const introRows = useMemo(
     () => flowHeight(blurb, { cols: metrics.cols }),
     [blurb, metrics.cols],
   )
 
   const placed = useMemo(() => {
-    if (!embedSize || textCols <= 0) return []
+    if (textCols <= 0) return []
     const items: {
       project: CoolProject
       index: number
@@ -74,6 +106,8 @@ export default function CoolProjectsBody({
     }[] = []
     let cursor = top + introRows + 2
     live.forEach((project, index) => {
+      const size = resolveCoolSize(project.size, metrics)
+      if (!size) return
       const titleLines = wrapLines(project.title, textCols)
       const blurbLines = project.blurb.trim() ? wrapLines(project.blurb, textCols) : []
       const titleRow = cursor
@@ -87,13 +121,13 @@ export default function CoolProjectsBody({
         titleRow,
         blurbRow,
         embedRow,
-        embedCols: embedSize.cols,
-        embedRows: embedSize.rows,
+        embedCols: size.cols,
+        embedRows: size.rows,
       })
-      cursor = embedRow + embedSize.rows + PROJECT_GAP
+      cursor = embedRow + size.rows + PROJECT_GAP
     })
     return items
-  }, [embedSize, introRows, live, textCols, top])
+  }, [introRows, live, metrics, textCols, top])
 
   if (metrics.cols <= 0 || textCols <= 0) return null
 
