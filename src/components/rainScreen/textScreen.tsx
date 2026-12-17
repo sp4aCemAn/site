@@ -1,12 +1,14 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { Children, isValidElement, useEffect, useRef, useState, type ReactNode } from 'react'
 import BigText, { pickBigFont, type BigFont } from '@/components/text/bigText'
 import GridText from '@/components/text/gridText'
 import { useMonoSurface } from '@/components/text/monoSurface'
 import RainScreen from '@/components/rainScreen/rainScreen'
 import { copyText } from '@/components/rainScreen/clipboard'
+import FramedCard from '@/components/rainScreen/framedCard'
 import ScreenControls, { type ControlLink } from '@/components/rainScreen/screenControls'
+import { ScreenTitleContext } from '@/components/rainScreen/screenTitleContext'
 import { gothic } from '@/data/fonts/gothic'
 import { site, socials } from '@/data/siteConfig'
 
@@ -16,7 +18,7 @@ const COPIED_MS = 1500
 /** MENU nav rows: the nav links with an Email copy button before `socials`. */
 function menuNav(emailCopied: boolean, onCopyEmail: () => void): ControlLink[] {
   const links: ControlLink[] = site.navLinks.map((link) => ({
-    label: link.label,
+    label: link.label ? link.label : "",
     href: link.href,
   }))
   const email = socials.email
@@ -33,7 +35,15 @@ function menuNav(emailCopied: boolean, onCopyEmail: () => void): ControlLink[] {
 }
 
 /** Paints the screen title in the first glyph font that fits the screen. */
-function ScreenTitle({ title, fonts }: { title: string; fonts: BigFont[] }) {
+function ScreenTitle({
+  title,
+  fonts,
+  cardCarriesTitle,
+}: {
+  title: string
+  fonts: BigFont[]
+  cardCarriesTitle: boolean
+}) {
   const { metrics } = useMonoSurface()
   const font = pickBigFont(fonts, title, metrics.cols, { gap: 1, lower: true, pad: 2 })
 
@@ -43,6 +53,8 @@ function ScreenTitle({ title, fonts }: { title: string; fonts: BigFont[] }) {
     )
   }
   if (metrics.cols <= 0) return null
+  // On mobile the boxed layout carries the title in its card rail instead.
+  if (cardCarriesTitle) return null
   // No glyph font fits: plain bold text keeps the title readable.
   return <GridText id="screen-title" text={title.toUpperCase()} row={4} bold cols={Math.max(title.length, 12)} />
 }
@@ -96,6 +108,10 @@ export default function TextScreen({
     })
   }
 
+  const cardCarriesTitle = Children.toArray(children).some(
+    (child) => isValidElement(child) && child.type === FramedCard,
+  )
+
   return (
     <section
       aria-label={`${site.name} — ${title}`}
@@ -104,8 +120,10 @@ export default function TextScreen({
       className={`relative min-h-screen w-full overflow-hidden bg-black text-white ${className}`}
     >
       <RainScreen border={frame}>
-        <ScreenTitle title={title} fonts={fonts} />
-        {children}
+        <ScreenTitleContext.Provider value={{ title, fonts, cardCarriesTitle }}>
+          <ScreenTitle title={title} fonts={fonts} cardCarriesTitle={cardCarriesTitle} />
+          {children}
+        </ScreenTitleContext.Provider>
         <ScreenControls nav={menuNav(emailCopied, copyEmail)} />
       </RainScreen>
       <span role="status" aria-live="polite" className="sr-only">

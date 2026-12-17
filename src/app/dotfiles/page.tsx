@@ -12,7 +12,6 @@ export default function DotfilesPage() {
     <TextScreen title={dotfilesScreen.title}>
       <FramedCard
         id="dotfiles"
-        label="DOTFILES"
         lines={[{ text: "configs i keep public" }]}
         links={dotfilesLinks}
       />

@@ -12,7 +12,6 @@ export default function SocialsPage() {
     <TextScreen title={socialsScreen.title}>
       <FramedCard
         id="socials"
-        label=""
         lines={[
           { text: site.name, bold: true },
           { text: site.tagline, opacity: 0.6 },

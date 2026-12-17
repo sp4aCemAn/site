@@ -1,11 +1,13 @@
 'use client'
 
 import { Fragment, useCallback, useMemo } from 'react'
+import { pickBigFont } from '@/components/text/bigText'
 import TextButton from '@/components/text/textButton'
 import { writeCells, type Cell } from '@/components/text/monoGrid'
 import { useMonoSurface, type Region } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 import { copyText } from '@/components/rainScreen/clipboard'
+import { useScreenTitle } from '@/components/rainScreen/screenTitleContext'
 import type { CardLink } from '@/data/siteConfig'
 
 export interface CardLine {
@@ -51,6 +53,18 @@ export default function FramedCard({
 }: FramedCardProps) {
   const { metrics } = useMonoSurface()
   const rail = '║'
+  const screenTitle = useScreenTitle()
+  // Mobile layout: when the glyph title no longer fits, the screen drops its
+  // top title and the card carries it as the rail label instead.
+  const compact =
+    screenTitle !== null &&
+    screenTitle.cardCarriesTitle &&
+    pickBigFont(screenTitle.fonts, screenTitle.title, metrics.cols, {
+      gap: 1,
+      lower: true,
+      pad: 2,
+    }) === null
+  const cardLabel = compact && screenTitle ? screenTitle.title.toUpperCase() : label
 
   // Header block: top rail, a blank row, the text lines, a trailing blank row.
   const headerRows = 2 + lines.length + 1
@@ -110,7 +124,7 @@ export default function FramedCard({
       new Array<Cell | null>(cardCols).fill(null),
     )
     writeCells(cells, 0, 0, `╔${'═'.repeat(inner)}╗`, { opacity: 0.7 })
-    if (label) writeCells(cells, 0, 2, ` ${label} `, { opacity: 1, bold: true })
+    if (cardLabel) writeCells(cells, 0, 2, ` ${cardLabel} `, { opacity: 1, bold: true })
     for (let r = 1; r < headerRows; r++) {
       cells[r][0] = { glyph: rail, opacity: 0.7 }
       cells[r][cardCols - 1] = { glyph: rail, opacity: 0.7 }
@@ -124,7 +138,7 @@ export default function FramedCard({
       })
     })
     return cells
-  }, [lines, label, inner, cardCols, rail, headerRows])
+  }, [lines, cardLabel, inner, cardCols, rail, headerRows])
 
   const footerCells = useCallback((): Cell[][] => {
     const cells: Cell[][] = Array.from({ length: FOOTER_ROWS }, () =>
