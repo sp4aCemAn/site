@@ -123,16 +123,7 @@ export const socialsScreen: ScreenContent = {
 export const coolStuffScreen: ScreenContent = {
   title: "Cool Stuff",
   blurb: [
-    "## heres some cool stuff",
-    " I love tool",
-    "tool music video",
-    "[ TOOL - Schism (Official Video) ](https://www.youtube.com/watch?v=MM62wjLrgmA)",
-    "Still deciding what to put here\n",
-    "# isint this cool",
-    "been playing around with ascii art heres some cool stuff i found to mess around with all ascii art related",
-    "[FIGlet](https://www.figlet.org/)",
-    "[figlet.js](https://github.com/patorjk/figlet.js)",
-    "[TAAG](https://patorjk.com/software/taag/)",
+    "small vibe-coded experiments, embedded live below. more coming soon.",
   ]
 }
 
@@ -172,3 +163,21 @@ export const getSocialLinks = (): CardLink[] => {
       .map(([label, href]) => ({ label, href }))
   );
 };
+
+/** One small vibe-coded project embedded live on the /coolstuff page. */
+export interface CoolProject {
+  title: string;
+  blurb: string;
+  /** https:// URL of the embedded app, or empty to hide the project. */
+  url: string;
+}
+
+/** /coolstuff easter egg: each project is a title, blurb and live frame embed. */
+export const coolProjects: CoolProject[] = [
+  {
+    title: "Placeholder project",
+    blurb: "A small vibe-coded experiment will be embedded here.",
+    // PLACEHOLDER: owner replaces with a real project URL
+    url: "https://example.com/"
+  }
+];
