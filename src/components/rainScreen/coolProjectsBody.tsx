@@ -51,6 +51,9 @@ export function resolveCoolSize(
 ): { cols: number; rows: number } | null {
   if (metrics.cols <= 0 || metrics.charWidth <= 0 || metrics.lineHeight <= 0) return null
   if (isValidSize(size)) {
+    // Columns are clamped to `metrics.cols - 2`, so the upper fit bound always
+    // holds; the lower bound can only miss at `metrics.cols <= 5`, which is
+    // unreachable while `flowTextCols` floors at 24 (WP2/§4.4 item 1).
     return {
       cols: Math.max(3, Math.min(size[0], metrics.cols - 2)),
       rows: Math.max(3, size[1]),
