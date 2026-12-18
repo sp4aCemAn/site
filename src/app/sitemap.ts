@@ -6,12 +6,17 @@ import { articles, site } from "@/data/siteConfig";
 const origin = process.env.NEXT_PUBLIC_SITE_URL ?? "https://sp4aceman.github.io";
 const base = `${origin}${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}`.replace(/\/$/, "");
 
+// Routes that exist but are deliberately not in `site.navLinks` (so not in the
+// MENU): `/coolstuff` is reached from the Projects screen's footer button.
+const unlistedRoutes = ["/coolstuff"];
+
 // `output: 'export'` requires metadata routes to be forced static.
 export const dynamic = "force-static";
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const pages = site.navLinks.map((link) => ({
-    url: `${base}${link.href === "/" ? "/" : `${link.href}/`}`,
+  const paths = [...site.navLinks.map((link) => link.href), ...unlistedRoutes];
+  const pages = [...new Set(paths)].map((href) => ({
+    url: `${base}${href === "/" ? "/" : `${href}/`}`,
   }));
 
   const posts = articles.map((article) => ({
