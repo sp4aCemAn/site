@@ -5,7 +5,7 @@ laid out by CSS: it is painted cell by cell, so headings, prose, buttons and emb
 share one coordinate system — and so does the rain.
 
 ## Tech Stack
-- **Framework**: Next.js (App Router, v16.2.6), `output: 'export'`
+- **Framework**: Next.js (App Router, package.json `^16.2.6`; lockfile resolves 16.4.5), `output: 'export'`
 - **Language**: TypeScript
 - **UI Library**: React (v19.2.0) with the React Compiler
 - **Styling**: Tailwind CSS (v4) — theme tokens, the quantized ink classes and a few host/overlay utility classes (no CSS layout for the grid content)
@@ -13,7 +13,7 @@ share one coordinate system — and so does the rain.
 - **Markdown**: our own subset reader (`src/components/text/markdownGrid.ts`), no markdown library
 
 ## Architecture
-- `src/app/` — routes; each one renders a `TextScreen`
+- `src/app/` — routes; each page renders a `TextScreen` (`robots.ts`/`sitemap.ts` are metadata routes)
 - `src/components/rainScreen/` — the surface: the character grid, the rain simulation, the
   screen shell, the controls, the shared clipboard helper and the per-screen content
 - `src/components/text/` — grid primitives and regions: measurement, the region context,
@@ -22,7 +22,7 @@ share one coordinate system — and so does the rain.
 - `assets/figlet/` — the FIGlet font samples the glyph data was extracted from
 - `src/utils/` — `paths.ts` (`getPublicPath`) and `getImage.tsx` (`PublicImage`) for basePath-aware public assets, plus `href.ts` (`classifyHref`/`isExternalHref`) for link safety
 - `scripts/` — generators, the shared Chrome helper `scripts/lib/browser.mjs` and dev probes (see `AGENTS.md`)
-- `tests/` — standalone Chrome probes for font alignment, border bleed and title ink; they report PASS/FAIL and exit non-zero on failure (see `docs/dev-guidelines/vibe-coding.md`)
+- `tests/` — standalone Chrome probes for font alignment, border bleed, title ink and the mobile card-rail title; they report PASS/FAIL and exit non-zero on failure (see `docs/dev-guidelines/vibe-coding.md`)
 
 ## Rendering model
 1. `useMonoMetrics` measures one monospace advance width with pretext; that fixes the column
