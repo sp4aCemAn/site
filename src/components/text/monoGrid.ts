@@ -116,7 +116,12 @@ export function ringCells(
     cells[r][0] = { glyph: '║', opacity, bold }
     cells[r][cols - 1] = { glyph: '║', opacity, bold }
   }
-  if (label) writeCells(cells, 0, 1, ` ${label} `, { opacity: 1, bold: true })
+  if (label) {
+    // The top rail has `cols - 2` interior cells (1..cols-2); clip the padded
+    // label to them so it never overwrites the top-right `╗` corner.
+    const padded = Array.from(` ${label} `).slice(0, cols - 2).join('')
+    writeCells(cells, 0, 1, padded, { opacity: 1, bold: true })
+  }
   return cells
 }
 
