@@ -11,7 +11,7 @@ import {
 import BigText from '@/components/text/bigText'
 import GridEmbed from '@/components/text/gridEmbed'
 import GridText from '@/components/text/gridText'
-import TextButton from '@/components/text/textButton'
+import TextButton, { textButtonRows } from '@/components/text/textButton'
 import { gothic } from '@/data/fonts/gothic'
 import { parseMarkdown, wrapLines, type Block } from '@/components/text/markdownGrid'
 import { useMonoSurface } from '@/components/text/monoSurface'
@@ -77,9 +77,8 @@ function blockRows(
     case 'embed':
       return embedRows(block.embed.rows)
     case 'link':
-      // A bordered TextButton is 3 rows tall: padRows above, the label row,
-      // padRows below (padRows = 1 by default).
-      return 3
+      // A bordered TextButton: padRows above, the label row, padRows below.
+      return textButtonRows()
   }
 }
 

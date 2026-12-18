@@ -38,15 +38,6 @@ export type Block =
 export const DEFAULT_VIDEO = { cols: 46, rows: 13 }
 export const DEFAULT_IMAGE = { cols: 40, rows: 12 }
 
-export function isVideoSrc(src: string): boolean {
-  return parseVideoEmbed(src) !== null
-}
-
-/** Turn a link target into the URL an embed should load. */
-export function embedSrcFor(src: string): string {
-  return parseVideoEmbed(src)?.url ?? src
-}
-
 function hostOf(url: string): string {
   try {
     return new URL(url).host.replace(/^www\./, '')

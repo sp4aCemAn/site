@@ -3,10 +3,25 @@
 import Link from 'next/link'
 import { useCallback, useMemo } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { ringCells, writeCells, type Cell } from '@/components/text/monoGrid'
+import {
+  blankCells,
+  ringCells,
+  startColFor,
+  startRowFor,
+  writeCells,
+  type Cell,
+} from '@/components/text/monoGrid'
 import { useMonoSurface, type RegionState } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 import { classifyHref } from '@/utils/href'
+
+/** Default extra hit rows above and below a label row. */
+const DEFAULT_PAD_ROWS = 1
+
+/** Rows a TextButton occupies: the label row plus `padRows` above and below. */
+export function textButtonRows(padRows: number = DEFAULT_PAD_ROWS): number {
+  return padRows * 2 + 1
+}
 
 export interface TextButtonProps {
   /** Stable id; routes hover/focus state back into the painted grid. */
@@ -55,30 +70,25 @@ export default function TextButton({
   anchor = 'top',
   align = 'start',
   pad = 0,
-  padRows = 1,
+  padRows = DEFAULT_PAD_ROWS,
   border = true,
   className = '',
 }: TextButtonProps) {
   const { metrics, setActive } = useMonoSurface()
   const chars = Array.from(label)
   const cellCols = chars.length + pad * 2
-  const cellRows = 1 + padRows * 2
+  const cellRows = textButtonRows(padRows)
   const labelRow = padRows
 
-  const startCol =
-    align === 'center'
-      ? Math.floor((metrics.cols - cellCols) / 2)
-      : align === 'end'
-        ? metrics.cols - cellCols
-        : col - pad
-  const startRow = anchor === 'bottom' ? metrics.rows - cellRows - row : row
+  const startCol = startColFor(metrics.cols, cellCols, col - pad, align)
+  const startRow = startRowFor(metrics.rows, cellRows, row, anchor)
 
   const draw = useCallback(
     (state: RegionState): Cell[][] => {
       const bold = state !== 'idle'
       const edge = border
         ? ringCells(cellRows, cellCols, { opacity: state === 'idle' ? 0.7 : 1, bold })
-        : Array.from({ length: cellRows }, () => new Array<Cell | null>(cellCols).fill(null))
+        : blankCells(cellRows, cellCols)
       // The rain cannot reach these cells (the rect is masked out), so the
       // label always sits on an empty field.
       return writeCells(edge, labelRow, pad, label, {

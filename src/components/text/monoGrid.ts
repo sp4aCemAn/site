@@ -86,6 +86,36 @@ export function emptyRow(cols: number): Cell[] {
   return new Array(cols).fill(null)
 }
 
+/** A `rows` × `cols` matrix of empty cells. */
+export function blankCells(rows: number, cols: number): Cell[][] {
+  return Array.from({ length: rows }, () => emptyRow(cols))
+}
+
+/** Starting column of a block `width` cells wide under an `align` mode. */
+export function startColFor(
+  cols: number,
+  width: number,
+  col: number,
+  align: 'start' | 'center' | 'end',
+): number {
+  if (align === 'center') return Math.floor((cols - width) / 2)
+  if (align === 'end') return cols - width
+  return col
+}
+
+/**
+ * Starting row of a block anchored to the top or bottom edge. `extent` is the
+ * distance from the block's reference row down to its bottom edge.
+ */
+export function startRowFor(
+  rows: number,
+  extent: number,
+  row: number,
+  anchor: 'top' | 'bottom',
+): number {
+  return anchor === 'bottom' ? rows - extent - row : row
+}
+
 export type Paint = { opacity?: number; bold?: boolean }
 
 /**
@@ -99,7 +129,7 @@ export function ringCells(
   paint: Paint = {},
   label?: string,
 ): Cell[][] {
-  const cells: Cell[][] = Array.from({ length: rows }, () => new Array(cols).fill(null))
+  const cells = blankCells(rows, cols)
   if (rows < 3 || cols < 4) return cells
   const { opacity = 1, bold = false } = paint
   const corner = (r: number, c: number, glyph: string) =>

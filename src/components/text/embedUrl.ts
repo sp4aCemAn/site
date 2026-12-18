@@ -12,6 +12,8 @@
  *   URLs; `GridEmbed` renders frame embeds with a strict sandbox.
  */
 
+import { hasControlOrSpace } from '@/utils/href'
+
 export type EmbedKind = 'video' | 'image' | 'frame'
 
 export type VideoProvider = 'youtube' | 'vimeo'
@@ -25,7 +27,6 @@ export interface ResolvedEmbed {
 const IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|avif|svg)$/i
 const YOUTUBE_ID_RE = /^[A-Za-z0-9_-]{11}$/
 const VIMEO_ID_RE = /^\d{1,12}$/
-const CONTROL_OR_SPACE_RE = /[\u0000-\u0020\u007f]/
 const HTTPS_RE = /^https:\/\//i
 
 const YOUTUBE_HOSTS = new Set([
@@ -41,7 +42,7 @@ const YOUTUBE_HOSTS = new Set([
 const VIMEO_HOSTS = new Set(['vimeo.com', 'www.vimeo.com', 'player.vimeo.com'])
 
 function parseHttpsUrl(raw: string): URL | null {
-  if (!HTTPS_RE.test(raw) || CONTROL_OR_SPACE_RE.test(raw) || raw.includes('\\')) return null
+  if (!HTTPS_RE.test(raw) || hasControlOrSpace(raw) || raw.includes('\\')) return null
   try {
     const url = new URL(raw)
     if (url.protocol !== 'https:' || !url.hostname || url.port) return null
@@ -130,7 +131,7 @@ export function isSafeImageSrc(src: string): boolean {
     src.startsWith('/') &&
     !src.startsWith('//') &&
     !src.includes('\\') &&
-    !CONTROL_OR_SPACE_RE.test(src)
+    !hasControlOrSpace(src)
   )
 }
 

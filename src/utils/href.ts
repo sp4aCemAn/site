@@ -21,9 +21,14 @@ const EXTERNAL_RE = /^https?:\/\//i
 const MAILTO_RE = /^mailto:/i
 const CONTROL_OR_SPACE_RE = /[\u0000-\u0020\u007f]/
 
+/** Control characters and spaces are rejected in URLs; shared with embed validation. */
+export function hasControlOrSpace(value: string): boolean {
+  return CONTROL_OR_SPACE_RE.test(value)
+}
+
 export function classifyHref(raw: string): HrefInfo {
   const href = raw.trim()
-  if (!href || CONTROL_OR_SPACE_RE.test(href) || href.includes('\\')) {
+  if (!href || hasControlOrSpace(href) || href.includes('\\')) {
     return { kind: 'unsafe', href: '' }
   }
   if (EXTERNAL_RE.test(href)) {
