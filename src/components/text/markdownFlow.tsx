@@ -130,8 +130,8 @@ export default function MarkdownFlow({
   const md = Array.isArray(content) ? content.join('\n\n') : content
   const blocks = useMemo(() => parseMarkdown(md), [md])
   const textCols = useMemo(
-    () => flowTextCols(metrics, ofWidth, maxCols),
-    [metrics, ofWidth, maxCols],
+    () => flowTextCols({ cols: metrics.cols }, ofWidth, maxCols),
+    [metrics.cols, ofWidth, maxCols],
   )
   const left = Math.max(2, Math.floor((metrics.cols - textCols) / 2))
 

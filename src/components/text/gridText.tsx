@@ -73,6 +73,7 @@ export default function GridText({
   bold = false,
 }: GridTextProps) {
   const { metrics } = useMonoSurface()
+  const { charWidth, lineHeight, fontSize, fontStack } = metrics
   const paragraphs = useMemo(() => (Array.isArray(text) ? text : [text]), [text])
 
   const width = useMemo(() => {
@@ -82,14 +83,14 @@ export default function GridText({
   }, [cols, ofWidth, maxCols, minCols, metrics.cols])
 
   const lines = useMemo(() => {
-    if (metrics.charWidth <= 0 || width <= 0) return []
+    if (charWidth <= 0 || width <= 0) return []
     const out: string[] = []
     paragraphs.forEach((paragraph, i) => {
       if (i > 0 && spacing > 0) out.push(...Array.from({ length: spacing }, () => ''))
-      out.push(...wrapParagraph(paragraph, metrics, width))
+      out.push(...wrapParagraph(paragraph, { charWidth, lineHeight, fontSize, fontStack }, width))
     })
     return out
-  }, [paragraphs, metrics, width, spacing])
+  }, [paragraphs, charWidth, lineHeight, fontSize, fontStack, width, spacing])
 
   const inner = border ? width + 2 : width
   const height = lines.length + (border ? 2 : 0)
