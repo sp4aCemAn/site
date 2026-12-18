@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function DotfilesPage() {
   return (
-    <TextScreen title={dotfilesScreen.title}>
+    <TextScreen title={dotfilesScreen.title} titleInCard>
       <FramedCard
         id="dotfiles"
         lines={[{ text: "configs i keep public" }]}

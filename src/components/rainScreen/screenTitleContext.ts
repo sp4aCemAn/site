@@ -6,7 +6,7 @@ import type { BigFont } from '@/components/text/bigText'
 export interface ScreenTitleContextValue {
   title: string
   fonts: BigFont[]
-  /** True when a FramedCard on the screen can carry the title as its rail label on mobile. */
+  /** True when the screen opts into its FramedCard carrying the title as its rail label on mobile. */
   cardCarriesTitle: boolean
   /** Narrow-viewport layout: the top title is dropped in favour of the card rail label. */
   mobile: boolean

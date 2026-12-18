@@ -9,7 +9,7 @@ export const metadata: Metadata = {
 
 export default function SocialsPage() {
   return (
-    <TextScreen title={socialsScreen.title}>
+    <TextScreen title={socialsScreen.title} titleInCard>
       <FramedCard
         id="socials"
         lines={[
