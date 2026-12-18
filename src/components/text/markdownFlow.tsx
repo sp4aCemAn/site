@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo } from 'react'
 import {
+  bigTextRectHeight,
   bigTextSize,
   composeBigText,
   pickBigFont,
@@ -41,10 +42,9 @@ export function flowTextCols(metrics: { cols: number }, ofWidth = 0.68, maxCols 
   return Math.max(24, Math.min(maxCols, Math.round(metrics.cols * ofWidth)))
 }
 
-function headingRows(text: string, font: BigFont | null): number {
-  if (!font) return 1
+function headingRows(text: string, font: BigFont): number {
   const size = bigTextSize(composeBigText(font, text, { gap: 0, lower: true }))
-  return size.rows + HEADING_PAD * 1
+  return bigTextRectHeight(size.rows, HEADING_PAD)
 }
 
 function blockRows(
@@ -52,8 +52,12 @@ function blockRows(
   ctx: { textCols: number; fontFor: (text: string) => BigFont | null },
 ): number {
   switch (block.kind) {
-    case 'heading':
-      return block.level === 1 ? headingRows(block.text, ctx.fontFor(block.text)) : 1
+    case 'heading': {
+      const font = block.level === 1 ? ctx.fontFor(block.text) : null
+      return font
+        ? headingRows(block.text, font)
+        : wrapLines(block.text, ctx.textCols).length
+    }
     case 'paragraph':
       return wrapLines(block.text, ctx.textCols).length
     case 'list':
@@ -61,7 +65,8 @@ function blockRows(
     case 'quote':
       return wrapLines(block.text, ctx.textCols - 2).length
     case 'code':
-      return block.lines.length + 1
+      // Bordered GridText paints the code lines inside a two-row frame.
+      return block.lines.length + 2
     case 'embed':
       return block.embed.rows
     case 'link':
