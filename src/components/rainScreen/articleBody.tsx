@@ -38,7 +38,7 @@ export default function ArticleBody({
   const { metrics } = useMonoSurface()
   const blocks = useMemo(() => articleBlocks(article), [article])
   const rows = useMemo(
-    () => flowHeight(blocks, { cols: metrics.cols }),
+    () => flowHeight(blocks, { cols: metrics.cols }, { gap: 1 }),
     [blocks, metrics.cols],
   )
   const navRow = top + rows + 2

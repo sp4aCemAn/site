@@ -94,7 +94,7 @@ export default function CoolProjectsBody({
   )
 
   const introRows = useMemo(
-    () => flowHeight(blurb, { cols: metrics.cols }),
+    () => flowHeight(blurb, { cols: metrics.cols }, { gap: 1 }),
     [blurb, metrics.cols],
   )
 
