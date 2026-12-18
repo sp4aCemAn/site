@@ -41,7 +41,7 @@ const EMBED_MAX_ROWS = 60
 /** Text column used by the flow, in cells. */
 export function flowTextCols(metrics: { cols: number }, ofWidth = 0.68, maxCols = 78): number {
   if (metrics.cols <= 0) return 0
-  return Math.max(24, Math.min(maxCols, Math.round(metrics.cols * ofWidth)))
+  return Math.min(maxCols, Math.round(metrics.cols * ofWidth))
 }
 
 function headingRows(text: string, font: BigFont): number {
