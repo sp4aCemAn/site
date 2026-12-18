@@ -156,7 +156,7 @@ export default function BigText({
       : align === 'end'
         ? metrics.cols - size.cols
         : col
-  const startRow = anchor === 'bottom' ? metrics.rows - size.rows - row : row
+  const startRow = anchor === 'bottom' ? metrics.rows - size.rows - pad - row : row
 
   const draw = useCallback(
     (): Cell[][] => {
