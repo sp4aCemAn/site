@@ -87,7 +87,7 @@ export default function NewsBody({
   const { metrics } = useMonoSurface()
   const blurb = screen.blurb ?? NO_BLURB
   const introRows = useMemo(
-    () => flowHeight(blurb, { cols: metrics.cols }),
+    () => flowHeight(blurb, { cols: metrics.cols }, { gap: 1 }),
     [blurb, metrics.cols],
   )
 
