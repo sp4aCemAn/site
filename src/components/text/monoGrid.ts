@@ -187,7 +187,10 @@ export function useMonoMetrics(
   useEffect(() => {
     const host = hostRef.current
     if (!host) return
-    const apply = () => setSize((s) => ({ ...s, width: host.clientWidth }))
+    const apply = () => {
+      const width = host.clientWidth
+      setSize((s) => (s.width === width ? s : { ...s, width }))
+    }
     apply()
     const ro = new ResizeObserver(apply)
     ro.observe(host)
