@@ -129,7 +129,9 @@ export default function RainScreen({
   const regionsRef = useRef<Region[]>([])
   const gridRef = useRef(new RainGrid())
   const renderRef = useRef<(() => void) | null>(null)
-  const baseRef = useRef<((full: boolean) => void) | null>(null)
+  const baseRef = useRef<
+    ((full: boolean, prevActiveId?: string | null) => void) | null
+  >(null)
   const activeRef = useRef<Active>({ id: null, state: 'idle' })
   // Guarded like this because the prerendered HTML is produced where there is no
   // `window`; nothing visible depends on `raining` until after measurement, so
@@ -205,12 +207,13 @@ export default function RainScreen({
   )
 
   const handleActive = useCallback((id: string, state: RegionState) => {
+    const previous = activeRef.current
     const next: Active = { id: state === 'idle' ? null : id, state }
-    if (activeRef.current.id === next.id && activeRef.current.state === next.state) return
+    if (previous.id === next.id && previous.state === next.state) return
     activeRef.current = next
     // A label's cells change with its state: patch the base and commit once,
     // synchronously, so hover/focus/press costs a single grid render.
-    baseRef.current?.(false)
+    baseRef.current?.(false, previous.id)
     renderRef.current?.()
   }, [])
 
@@ -310,7 +313,10 @@ export default function RainScreen({
       }
     }
 
-    const rebuildBase = (full: boolean) => {
+    const stateOf = (region: Region) =>
+      activeRef.current.id === region.id ? activeRef.current.state : 'idle'
+
+    const rebuildBase = (full: boolean, prevActiveId: string | null = null) => {
       if (full) {
         for (const row of cells) row.fill(null)
         paintFrame()
@@ -329,19 +335,27 @@ export default function RainScreen({
             { col: cols - 1, row: 0, cols: 1, rows },
           )
         }
-      } else {
-        // The frame, region set and mask are unchanged; only the active
-        // region's state differs. Clear region rects so a stale cell from a
-        // previous state (or a differently sized draw) cannot linger.
-        for (const region of regionsRef.current) clearRect(region.rect)
+        // Regions own every cell they cover, blank field included, and the rain
+        // cannot paint there (the grid keeps a blocked mask). The ring itself is
+        // masked too, so a stale drop from a resize can never overwrite frame ink.
+        stampRegions(cells, regionsRef.current, stateOf)
+        g.setBase(cells, mask)
+        return
       }
-      // Regions own every cell they cover, blank field included, and the rain
-      // cannot paint there (the grid keeps a blocked mask). The ring itself is
-      // masked too, so a stale drop from a resize can never overwrite frame ink.
-      stampRegions(cells, regionsRef.current, (region) =>
-        activeRef.current.id === region.id ? activeRef.current.state : 'idle',
+      // Active-state change: the frame, region set and mask are unchanged, and
+      // only the previously and newly active regions can differ. Clear and
+      // re-stamp just their rects so no stale cell lingers, then mark only the
+      // rows they cover dirty — never rescan the keep-out mask.
+      const activeId = activeRef.current.id
+      const affected = regionsRef.current.filter(
+        (region) => region.id === prevActiveId || region.id === activeId,
       )
-      g.setBase(cells, mask)
+      for (const region of affected) clearRect(region.rect)
+      stampRegions(cells, affected, stateOf)
+      g.patchBase(
+        cells,
+        affected.map((region) => region.rect),
+      )
     }
     baseRef.current = rebuildBase
     rebuildBase(true)
