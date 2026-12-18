@@ -47,8 +47,10 @@ function ScreenTitle({
   mobile: boolean
 }) {
   const { metrics } = useMonoSurface()
-  // On mobile the boxed layout carries the title in its card rail instead.
-  if (mobile && cardCarriesTitle) return null
+  // On mobile the boxed layout carries the title in its card rail instead —
+  // but only when the card actually renders (FramedCard needs cols >= 30);
+  // below that it paints nothing, so keep the normal title visible.
+  if (mobile && cardCarriesTitle && metrics.cols >= 30) return null
   const font = pickBigFont(fonts, title, metrics.cols, { gap: 1, lower: true, pad: 2 })
 
   if (font) {
