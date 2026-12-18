@@ -2,6 +2,7 @@
 
 import { Fragment, useMemo } from 'react'
 import {
+  bigTextRectHeight,
   bigTextSize,
   composeBigText,
   pickBigFont,
@@ -34,17 +35,22 @@ export interface MarkdownFlowProps {
 }
 
 const HEADING_PAD = 2
+const EMBED_MIN_ROWS = 3
+const EMBED_MAX_ROWS = 60
 
 /** Text column used by the flow, in cells. */
 export function flowTextCols(metrics: { cols: number }, ofWidth = 0.68, maxCols = 78): number {
   if (metrics.cols <= 0) return 0
-  return Math.max(24, Math.min(maxCols, Math.round(metrics.cols * ofWidth)))
+  return Math.min(maxCols, Math.round(metrics.cols * ofWidth))
 }
 
-function headingRows(text: string, font: BigFont | null): number {
-  if (!font) return 1
+function headingRows(text: string, font: BigFont): number {
   const size = bigTextSize(composeBigText(font, text, { gap: 0, lower: true }))
-  return size.rows + HEADING_PAD * 1
+  return bigTextRectHeight(size.rows, HEADING_PAD)
+}
+
+function embedRows(rows: number): number {
+  return Math.max(EMBED_MIN_ROWS, Math.min(EMBED_MAX_ROWS, rows))
 }
 
 function blockRows(
@@ -52,8 +58,12 @@ function blockRows(
   ctx: { textCols: number; fontFor: (text: string) => BigFont | null },
 ): number {
   switch (block.kind) {
-    case 'heading':
-      return block.level === 1 ? headingRows(block.text, ctx.fontFor(block.text)) : 1
+    case 'heading': {
+      const font = block.level === 1 ? ctx.fontFor(block.text) : null
+      return font
+        ? headingRows(block.text, font)
+        : wrapLines(block.text, ctx.textCols).length
+    }
     case 'paragraph':
       return wrapLines(block.text, ctx.textCols).length
     case 'list':
@@ -61,9 +71,10 @@ function blockRows(
     case 'quote':
       return wrapLines(block.text, ctx.textCols - 2).length
     case 'code':
-      return block.lines.length + 1
+      // Bordered GridText paints the code lines inside a two-row frame.
+      return block.lines.length + 2
     case 'embed':
-      return block.embed.rows
+      return embedRows(block.embed.rows)
     case 'link':
       // A bordered TextButton is 3 rows tall: padRows above, the label row,
       // padRows below (padRows = 1 by default).
@@ -87,7 +98,7 @@ export function flowHeight(
   metrics: { cols: number },
   options: FlowOptions = {},
 ): number {
-  const { gap = 2, ofWidth, maxCols, fonts = [gothic] } = options
+  const { gap = 1, ofWidth, maxCols, fonts = [gothic] } = options
   const textCols = flowTextCols(metrics, ofWidth, maxCols)
   if (textCols <= 0) return 0
   const blocks = parseMarkdown(Array.isArray(content) ? content.join('\n\n') : content)
@@ -267,7 +278,7 @@ function renderBlock({
           title={block.embed.title}
           kind={block.embed.kind}
           cols={cols}
-          rows={block.embed.rows}
+          rows={embedRows(block.embed.rows)}
           align="center"
           row={row}
         />

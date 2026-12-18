@@ -78,6 +78,11 @@ export function bigTextSize(rows: string[]): { rows: number; cols: number } {
   }
 }
 
+/** Height in cells of the block BigText paints and registers, padding included. */
+export function bigTextRectHeight(rows: number, pad = 1): number {
+  return rows + pad * 2
+}
+
 /** Width in cells a block would occupy, without touching the DOM. */
 export function bigTextWidth(font: BigFont, text: string, options: ComposeOptions = {}): number {
   return bigTextSize(composeBigText(font, text, options)).cols
@@ -151,11 +156,11 @@ export default function BigText({
       : align === 'end'
         ? metrics.cols - size.cols
         : col
-  const startRow = anchor === 'bottom' ? metrics.rows - size.rows - row : row
+  const startRow = anchor === 'bottom' ? metrics.rows - size.rows - pad - row : row
 
   const draw = useCallback(
     (): Cell[][] => {
-      const cellRows = size.rows + pad * 2
+      const cellRows = bigTextRectHeight(size.rows, pad)
       const cellCols = size.cols + pad * 2
       const framed = border && pad >= 1 && cellCols >= 4 && cellRows >= 3
       const cells: Cell[][] = framed
@@ -189,7 +194,7 @@ export default function BigText({
               col: startCol - pad,
               row: startRow - pad,
               cols: size.cols + pad * 2,
-              rows: size.rows + pad * 2,
+              rows: bigTextRectHeight(size.rows, pad),
             },
             reserve: anchor === 'bottom' ? undefined : startRow + size.rows + pad,
             draw,
