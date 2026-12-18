@@ -35,6 +35,8 @@ export interface MarkdownFlowProps {
 }
 
 const HEADING_PAD = 2
+const EMBED_MIN_ROWS = 3
+const EMBED_MAX_ROWS = 60
 
 /** Text column used by the flow, in cells. */
 export function flowTextCols(metrics: { cols: number }, ofWidth = 0.68, maxCols = 78): number {
@@ -45,6 +47,10 @@ export function flowTextCols(metrics: { cols: number }, ofWidth = 0.68, maxCols 
 function headingRows(text: string, font: BigFont): number {
   const size = bigTextSize(composeBigText(font, text, { gap: 0, lower: true }))
   return bigTextRectHeight(size.rows, HEADING_PAD)
+}
+
+function embedRows(rows: number): number {
+  return Math.max(EMBED_MIN_ROWS, Math.min(EMBED_MAX_ROWS, rows))
 }
 
 function blockRows(
@@ -68,7 +74,7 @@ function blockRows(
       // Bordered GridText paints the code lines inside a two-row frame.
       return block.lines.length + 2
     case 'embed':
-      return block.embed.rows
+      return embedRows(block.embed.rows)
     case 'link':
       // A bordered TextButton is 3 rows tall: padRows above, the label row,
       // padRows below (padRows = 1 by default).
@@ -272,7 +278,7 @@ function renderBlock({
           title={block.embed.title}
           kind={block.embed.kind}
           cols={cols}
-          rows={block.embed.rows}
+          rows={embedRows(block.embed.rows)}
           align="center"
           row={row}
         />
