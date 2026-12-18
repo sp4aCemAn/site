@@ -223,8 +223,12 @@ export default function RainScreen({
 
   const reserveFooter = useCallback((id: string, needed: number) => {
     const footers = footersRef.current
-    if ((footers.get(id) ?? 0) === needed) return
-    footers.set(id, needed)
+    if (needed <= 0) {
+      if (!footers.delete(id)) return
+    } else {
+      if (footers.get(id) === needed) return
+      footers.set(id, needed)
+    }
     setFooter(Math.max(0, ...footers.values()))
   }, [])
 

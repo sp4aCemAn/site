@@ -101,6 +101,7 @@ export default function ScreenControls({
   useEffect(() => {
     reserveFooter('controls', footer)
   }, [reserveFooter, footer])
+  useEffect(() => () => reserveFooter('controls', 0), [reserveFooter])
 
   return (
     <>
