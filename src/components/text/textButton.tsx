@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { useCallback, useMemo } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { ringCells, writeCells, type Cell } from '@/components/text/monoGrid'
+import { blankCells, ringCells, writeCells, type Cell } from '@/components/text/monoGrid'
 import { useMonoSurface, type RegionState } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 import { classifyHref } from '@/utils/href'
@@ -86,7 +86,7 @@ export default function TextButton({
       const bold = state !== 'idle'
       const edge = border
         ? ringCells(cellRows, cellCols, { opacity: state === 'idle' ? 0.7 : 1, bold })
-        : Array.from({ length: cellRows }, () => new Array<Cell | null>(cellCols).fill(null))
+        : blankCells(cellRows, cellCols)
       // The rain cannot reach these cells (the rect is masked out), so the
       // label always sits on an empty field.
       return writeCells(edge, labelRow, pad, label, {

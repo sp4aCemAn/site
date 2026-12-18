@@ -86,6 +86,11 @@ export function emptyRow(cols: number): Cell[] {
   return new Array(cols).fill(null)
 }
 
+/** A `rows` × `cols` matrix of empty cells. */
+export function blankCells(rows: number, cols: number): Cell[][] {
+  return Array.from({ length: rows }, () => emptyRow(cols))
+}
+
 export type Paint = { opacity?: number; bold?: boolean }
 
 /**
@@ -99,7 +104,7 @@ export function ringCells(
   paint: Paint = {},
   label?: string,
 ): Cell[][] {
-  const cells: Cell[][] = Array.from({ length: rows }, () => new Array(cols).fill(null))
+  const cells = blankCells(rows, cols)
   if (rows < 3 || cols < 4) return cells
   const { opacity = 1, bold = false } = paint
   const corner = (r: number, c: number, glyph: string) =>

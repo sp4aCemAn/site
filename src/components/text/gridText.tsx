@@ -6,7 +6,7 @@ import {
   prepareWithSegments,
   type PreparedTextWithSegments,
 } from '@chenglou/pretext'
-import { MONO, ringCells, writeCells, type Cell } from '@/components/text/monoGrid'
+import { MONO, blankCells, ringCells, writeCells, type Cell } from '@/components/text/monoGrid'
 import { useMonoSurface } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 
@@ -155,7 +155,7 @@ export default function GridText({
   const draw = useCallback((): Cell[][] => {
     const cells = border
       ? ringCells(height, inner, { opacity: 0.7 }, label)
-      : Array.from({ length: height }, () => new Array<Cell | null>(inner).fill(null))
+      : blankCells(height, inner)
     const offset = border ? 1 : 0
     lines.forEach((line, r) => {
       writeCells(cells, r + offset, offset, line, { opacity, bold })

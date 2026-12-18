@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useMemo } from 'react'
 import TextButton from '@/components/text/textButton'
-import { writeCells, type Cell } from '@/components/text/monoGrid'
+import { blankCells, writeCells, type Cell } from '@/components/text/monoGrid'
 import { layoutLines, useMonoSurface, type Region } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 import { copyText } from '@/components/rainScreen/clipboard'
@@ -92,9 +92,7 @@ export default function FramedCard({
   const startCol = Math.max(1, Math.floor((metrics.cols - cardCols) / 2))
 
   const headerCells = useCallback((): Cell[][] => {
-    const cells: Cell[][] = Array.from({ length: headerRows }, () =>
-      new Array<Cell | null>(cardCols).fill(null),
-    )
+    const cells = blankCells(headerRows, cardCols)
     writeCells(cells, 0, 0, `╔${'═'.repeat(inner)}╗`, { opacity: 0.7 })
     if (cardLabel && inner > 0) {
       // Clip the padded rail label to the interior columns (2..inner); the
@@ -123,9 +121,7 @@ export default function FramedCard({
   }, [lines, cardLabel, inner, cardCols, rail, headerRows])
 
   const footerCells = useCallback((): Cell[][] => {
-    const cells: Cell[][] = Array.from({ length: FOOTER_ROWS }, () =>
-      new Array<Cell | null>(cardCols).fill(null),
-    )
+    const cells = blankCells(FOOTER_ROWS, cardCols)
     cells[0][0] = { glyph: rail, opacity: 0.7 }
     cells[0][cardCols - 1] = { glyph: rail, opacity: 0.7 }
     writeCells(cells, 1, 0, `╚${'═'.repeat(inner)}╝`, { opacity: 0.7 })
