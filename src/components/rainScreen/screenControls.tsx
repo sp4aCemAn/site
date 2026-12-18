@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import TextButton from '@/components/text/textButton'
 import { layoutLines, useMonoSurface } from '@/components/text/monoSurface'
+import { isExternalHref } from '@/utils/href'
 
 /** One blank column of margin between a label and its `║ ║` box. */
 const PAD = 2
@@ -51,7 +52,7 @@ function LinkLine({
             label={labels[slot.index]}
             href={link.href}
             onClick={link.onClick}
-            external={!!link.href && /^https?:\/\//.test(link.href)}
+            external={isExternalHref(link.href)}
             col={slot.col}
             row={baseRow}
             anchor="bottom"

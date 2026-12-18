@@ -7,6 +7,7 @@ import { useMonoSurface, type Region } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 import { copyText } from '@/components/rainScreen/clipboard'
 import { useScreenTitle } from '@/components/rainScreen/screenTitleContext'
+import { isExternalHref } from '@/utils/href'
 import type { CardLink } from '@/data/siteConfig'
 
 export interface CardLine {
@@ -254,7 +255,7 @@ export default function FramedCard({
                 label={link.label.toUpperCase()}
                 href={link.href}
                 onClick={copy ? () => copyText(copy) : undefined}
-                external={!!link.href && !link.href.startsWith('/')}
+                external={isExternalHref(link.href)}
                 // slot.col is relative to the interior; +1 for the left rail,
                 // +1 for the button's own pad of 1.
                 col={startCol + slot.col + 2}
