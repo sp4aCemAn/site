@@ -74,37 +74,58 @@ export function useMonoSurface(): MonoSurface {
   return surface
 }
 
+export type LineSlot = { index: number; col: number; cols: number }
+
+export type LayoutOptions = {
+  /** Painted width in cells of each label; defaults to `label.length`. */
+  widthOf?: (label: string) => number
+  /** Drop labels wider than the available line instead of overflowing it. */
+  skipWide?: boolean
+}
+
 /**
  * Pack labels into centered lines of `gap`-spaced slots, wrapping when a line
- * would no longer fit between the frame edges. Returns one array per line.
+ * would no longer fit between the frame edges. `minCol` is the clearance on
+ * each side and the minimum slot column. Returns one array per line.
  */
 export function layoutLines(
   labels: string[],
   cols: number,
   gap = 3,
   minCol = 1,
-): { index: number; col: number; cols: number }[][] {
+  { widthOf = (label: string) => label.length, skipWide = false }: LayoutOptions = {},
+): LineSlot[][] {
   if (cols <= 0) return []
+  const available = cols - minCol * 2
+  const widths = labels.map(widthOf)
   const groups: number[][] = [[]]
   let used = 0
-  labels.forEach((label, index) => {
-    const need = label.length + (groups[groups.length - 1].length ? gap : 0)
-    if (used + need > cols - minCol * 2 && groups[groups.length - 1].length) {
+  labels.forEach((_label, index) => {
+    const width = widths[index]
+    if (skipWide && width > available) return
+    const group = groups[groups.length - 1]
+    if (!group.length) {
+      group.push(index)
+      used = width
+      return
+    }
+    const need = width + gap
+    if (used + need > available) {
       groups.push([index])
-      used = label.length
+      used = width
     } else {
-      groups[groups.length - 1].push(index)
+      group.push(index)
       used += need
     }
   })
 
   return groups.map((group) => {
     const total =
-      group.reduce((sum, index) => sum + labels[index].length, 0) + gap * (group.length - 1)
+      group.reduce((sum, index) => sum + widths[index], 0) + gap * (group.length - 1)
     let col = Math.max(minCol, Math.floor((cols - total) / 2))
     return group.map((index) => {
-      const slot = { index, col, cols: labels[index].length }
-      col += labels[index].length + gap
+      const slot = { index, col, cols: widths[index] }
+      col += widths[index] + gap
       return slot
     })
   })

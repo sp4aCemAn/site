@@ -3,7 +3,7 @@
 import { Fragment, useCallback, useMemo } from 'react'
 import TextButton from '@/components/text/textButton'
 import { writeCells, type Cell } from '@/components/text/monoGrid'
-import { useMonoSurface, type Region } from '@/components/text/monoSurface'
+import { layoutLines, useMonoSurface, type Region } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 import { copyText } from '@/components/rainScreen/clipboard'
 import { useScreenTitle } from '@/components/rainScreen/screenTitleContext'
@@ -79,35 +79,11 @@ export default function FramedCard({
   /** Pack box widths into centered lines that fit the card interior. */
   const packed = useMemo(() => {
     const labels = links.map((link) => link.label.toUpperCase())
-    const lines: { index: number; col: number }[][] = []
-    let indexes: number[] = []
-    let used = 0
-    const flush = () => {
-      if (!indexes.length) return
-      const total =
-        indexes.reduce((sum, i) => sum + labels[i].length + 2, 0) +
-        BOX_GAP * (indexes.length - 1)
-      let col = Math.max(0, Math.floor((inner - total) / 2))
-      const slots = indexes.map((index) => {
-        const slot = { index, col }
-        col += labels[index].length + 2 + BOX_GAP
-        return slot
-      })
-      lines.push(slots)
-      indexes = []
-      used = 0
-    }
-    labels.forEach((label, index) => {
-      const width = label.length + 2 // box rails + pad on each side
+    return layoutLines(labels, inner, BOX_GAP, 0, {
+      widthOf: (label) => label.length + 2, // box rails + pad on each side
       // A lone box wider than the interior would cross the card rails; skip it.
-      if (width > inner) return
-      const need = width + (indexes.length ? BOX_GAP : 0)
-      if (indexes.length && used + need > inner) flush()
-      indexes.push(index)
-      used += need
-    })
-    flush()
-    return lines
+      skipWide: true,
+    }).filter((line) => line.length > 0)
   }, [links, inner])
 
   const cardCols = inner + 2
