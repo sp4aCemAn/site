@@ -37,6 +37,7 @@ export interface MarkdownFlowProps {
 const HEADING_PAD = 2
 const EMBED_MIN_ROWS = 3
 const EMBED_MAX_ROWS = 60
+const DEFAULT_FONTS: BigFont[] = [gothic]
 
 /** Text column used by the flow, in cells. */
 export function flowTextCols(metrics: { cols: number }, ofWidth = 0.68, maxCols = 78): number {
@@ -98,7 +99,7 @@ export function flowHeight(
   metrics: { cols: number },
   options: FlowOptions = {},
 ): number {
-  const { gap = 1, ofWidth, maxCols, fonts = [gothic] } = options
+  const { gap = 1, ofWidth, maxCols, fonts = DEFAULT_FONTS } = options
   const textCols = flowTextCols(metrics, ofWidth, maxCols)
   if (textCols <= 0) return 0
   const blocks = parseMarkdown(Array.isArray(content) ? content.join('\n\n') : content)
@@ -124,14 +125,14 @@ export default function MarkdownFlow({
   gap = 1,
   ofWidth = 0.68,
   maxCols = 78,
-  fonts = [gothic],
+  fonts = DEFAULT_FONTS,
 }: MarkdownFlowProps) {
   const { metrics } = useMonoSurface()
   const md = Array.isArray(content) ? content.join('\n\n') : content
   const blocks = useMemo(() => parseMarkdown(md), [md])
   const textCols = useMemo(
-    () => flowTextCols(metrics, ofWidth, maxCols),
-    [metrics, ofWidth, maxCols],
+    () => flowTextCols({ cols: metrics.cols }, ofWidth, maxCols),
+    [metrics.cols, ofWidth, maxCols],
   )
   const left = Math.max(2, Math.floor((metrics.cols - textCols) / 2))
 

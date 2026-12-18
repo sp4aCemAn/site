@@ -83,6 +83,7 @@ export default function CoolProjectsBody({
   top?: number
 }) {
   const { metrics } = useMonoSurface()
+  const { cols, charWidth, lineHeight } = metrics
   const blurb = screen.blurb ?? NO_BLURB
   const textCols = flowTextCols(metrics)
   const left = Math.max(2, Math.floor((metrics.cols - textCols) / 2))
@@ -103,6 +104,7 @@ export default function CoolProjectsBody({
 
   const placed = useMemo(() => {
     if (textCols <= 0) return []
+    const sizeMetrics = { cols, charWidth, lineHeight }
     const items: {
       project: CoolProject
       index: number
@@ -118,7 +120,7 @@ export default function CoolProjectsBody({
     }[] = []
     let cursor = top + introRows + 2
     live.forEach((project, index) => {
-      const size = resolveCoolSize(project.size, metrics)
+      const size = resolveCoolSize(project.size, sizeMetrics)
       if (!size) return
       const titleLines = wrapLines(project.title, textCols)
       const blurbLines = project.blurb.trim() ? wrapLines(project.blurb, textCols) : []
@@ -154,7 +156,7 @@ export default function CoolProjectsBody({
       cursor = blockBottom + PROJECT_GAP
     })
     return items
-  }, [introRows, live, metrics, textCols, top])
+  }, [introRows, live, cols, charWidth, lineHeight, textCols, top])
 
   if (metrics.cols <= 0 || textCols <= 0) return null
 

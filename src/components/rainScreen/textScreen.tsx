@@ -15,6 +15,9 @@ import { site, socials } from '@/data/siteConfig'
 /** How long the EMAIL control shows COPIED after a successful copy. */
 const COPIED_MS = 1500
 
+/** Stable default font list so render-time memos do not invalidate. */
+const DEFAULT_FONTS: BigFont[] = [gothic]
+
 /** MENU nav rows: the nav links with an Email copy button before `socials`. */
 function menuNav(emailCopied: boolean, onCopyEmail: () => void): ControlLink[] {
   const links: ControlLink[] = site.navLinks.map((link) => ({
@@ -81,7 +84,7 @@ export interface TextScreenProps {
  */
 export default function TextScreen({
   title,
-  fonts = [gothic],
+  fonts = DEFAULT_FONTS,
   children,
   frame = true,
   className = '',
