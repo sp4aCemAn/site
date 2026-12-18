@@ -55,11 +55,23 @@ function hostOf(url: string): string {
   }
 }
 
-/** `"40x12"` sets the box in cells; anything else keeps the default. */
+/** Embed bounds in cells: `GridEmbed` needs width > 3 and rows > 2 to fit. */
+const HINT_MIN_COLS = 4
+const HINT_MIN_ROWS = 3
+/** Bounds on an author hint so a huge or overflowing size cannot allocate an unbounded box. */
+const HINT_MAX_COLS = 200
+const HINT_MAX_ROWS = 60
+
+/** `"40x12"` sets the box in cells, clamped to the embed bounds; anything else keeps the default. */
 function hintCells(hint: string | undefined, fallback: { cols: number; rows: number }) {
   const match = /^(\d+)x(\d+)$/.exec(hint?.trim() ?? '')
   if (!match) return fallback
-  return { cols: Number(match[1]), rows: Number(match[2]) }
+  // Clamp each bound: Number() of a huge digit run can be Infinity, which the
+  // finite maximum (and minimum) pull back into range.
+  return {
+    cols: Math.max(HINT_MIN_COLS, Math.min(HINT_MAX_COLS, Number(match[1]))),
+    rows: Math.max(HINT_MIN_ROWS, Math.min(HINT_MAX_ROWS, Number(match[2]))),
+  }
 }
 
 function imageBlock(alt: string, src: string, hint?: string): Block {
