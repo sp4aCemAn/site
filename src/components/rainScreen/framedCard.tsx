@@ -118,15 +118,25 @@ export default function FramedCard({
       new Array<Cell | null>(cardCols).fill(null),
     )
     writeCells(cells, 0, 0, `╔${'═'.repeat(inner)}╗`, { opacity: 0.7 })
-    if (cardLabel) writeCells(cells, 0, 2, ` ${cardLabel} `, { opacity: 1, bold: true })
+    if (cardLabel && inner > 0) {
+      // Clip the padded rail label to the interior columns (2..inner); the
+      // top-right corner sits at cardCols - 1.
+      const padded = Array.from(` ${cardLabel} `).slice(0, inner - 1).join('')
+      writeCells(cells, 0, 2, padded, { opacity: 1, bold: true })
+    }
     for (let r = 1; r < headerRows; r++) {
       cells[r][0] = { glyph: rail, opacity: 0.7 }
       cells[r][cardCols - 1] = { glyph: rail, opacity: 0.7 }
     }
     const centered = (text: string) => 1 + Math.floor((inner - Array.from(text).length) / 2)
     lines.forEach((line, i) => {
-      if (!line.text) return
-      writeCells(cells, 2 + i, centered(line.text), line.text, {
+      if (!line.text || inner <= 0) return
+      const chars = Array.from(line.text)
+      // Clamp overlong lines to the interior's first column and clip them so
+      // they never overwrite the `║` side rails.
+      const start = Math.max(1, centered(line.text))
+      const fitted = chars.slice(0, Math.max(0, inner - start + 1))
+      writeCells(cells, 2 + i, start, fitted.join(''), {
         opacity: line.opacity ?? 1,
         bold: line.bold ?? false,
       })
