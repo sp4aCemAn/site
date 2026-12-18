@@ -16,6 +16,7 @@ export default function ProjectsCoolStuffButton() {
 
   useEffect(() => {
     reserveFooter('projects-cool-stuff', FOOTER_ROWS)
+    return () => reserveFooter('projects-cool-stuff', 0)
   }, [reserveFooter])
 
   return (

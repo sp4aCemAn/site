@@ -126,10 +126,13 @@ export default function RainScreen({
   const hostRef = useRef<HTMLDivElement>(null)
   const dropsRef = useRef<Drop[]>([])
   const puddlesRef = useRef<Map<number, number>>(new Map())
+  const burstKeyRef = useRef<string | null>(null)
   const regionsRef = useRef<Region[]>([])
   const gridRef = useRef(new RainGrid())
   const renderRef = useRef<(() => void) | null>(null)
-  const baseRef = useRef<((full: boolean) => void) | null>(null)
+  const baseRef = useRef<
+    ((full: boolean, prevActiveId?: string | null) => void) | null
+  >(null)
   const activeRef = useRef<Active>({ id: null, state: 'idle' })
   // Guarded like this because the prerendered HTML is produced where there is no
   // `window`; nothing visible depends on `raining` until after measurement, so
@@ -140,7 +143,10 @@ export default function RainScreen({
   const [reserved, setReserved] = useState(0)
   const [footer, setFooter] = useState(0)
   const footersRef = useRef<Map<string, number>>(new Map())
-  const [awake, setAwake] = useState({ inTab: true, onScreen: true })
+  const [awake, setAwake] = useState(() => ({
+    inTab: typeof document === 'undefined' ? true : !document.hidden,
+    onScreen: true,
+  }))
   const [painted, setPainted] = useState<Run[][]>([])
 
   const metrics = useMonoMetrics(hostRef, fontSize, lineHeightRatio)
@@ -205,19 +211,24 @@ export default function RainScreen({
   )
 
   const handleActive = useCallback((id: string, state: RegionState) => {
+    const previous = activeRef.current
     const next: Active = { id: state === 'idle' ? null : id, state }
-    if (activeRef.current.id === next.id && activeRef.current.state === next.state) return
+    if (previous.id === next.id && previous.state === next.state) return
     activeRef.current = next
     // A label's cells change with its state: patch the base and commit once,
     // synchronously, so hover/focus/press costs a single grid render.
-    baseRef.current?.(false)
+    baseRef.current?.(false, previous.id)
     renderRef.current?.()
   }, [])
 
   const reserveFooter = useCallback((id: string, needed: number) => {
     const footers = footersRef.current
-    if ((footers.get(id) ?? 0) === needed) return
-    footers.set(id, needed)
+    if (needed <= 0) {
+      if (!footers.delete(id)) return
+    } else {
+      if (footers.get(id) === needed) return
+      footers.set(id, needed)
+    }
     setFooter(Math.max(0, ...footers.values()))
   }, [])
 
@@ -254,10 +265,19 @@ export default function RainScreen({
     const host = hostRef.current
     if (!host) return
     const onVisibility = () =>
-      setAwake((a) => ({ ...a, inTab: !document.hidden }))
+      setAwake((a) =>
+        a.inTab === !document.hidden ? a : { ...a, inTab: !document.hidden },
+      )
+    // Sample the real visibility on mount so a page loaded in a background tab
+    // does not run its timer until first shown.
+    onVisibility()
     document.addEventListener('visibilitychange', onVisibility)
     const io = new IntersectionObserver(([entry]) =>
-      setAwake((a) => ({ ...a, onScreen: entry.isIntersecting })),
+      setAwake((a) =>
+        a.onScreen === entry.isIntersecting
+          ? a
+          : { ...a, onScreen: entry.isIntersecting },
+      ),
     )
     io.observe(host)
     return () => {
@@ -310,7 +330,10 @@ export default function RainScreen({
       }
     }
 
-    const rebuildBase = (full: boolean) => {
+    const stateOf = (region: Region) =>
+      activeRef.current.id === region.id ? activeRef.current.state : 'idle'
+
+    const rebuildBase = (full: boolean, prevActiveId: string | null = null) => {
       if (full) {
         for (const row of cells) row.fill(null)
         paintFrame()
@@ -329,19 +352,27 @@ export default function RainScreen({
             { col: cols - 1, row: 0, cols: 1, rows },
           )
         }
-      } else {
-        // The frame, region set and mask are unchanged; only the active
-        // region's state differs. Clear region rects so a stale cell from a
-        // previous state (or a differently sized draw) cannot linger.
-        for (const region of regionsRef.current) clearRect(region.rect)
+        // Regions own every cell they cover, blank field included, and the rain
+        // cannot paint there (the grid keeps a blocked mask). The ring itself is
+        // masked too, so a stale drop from a resize can never overwrite frame ink.
+        stampRegions(cells, regionsRef.current, stateOf)
+        g.setBase(cells, mask)
+        return
       }
-      // Regions own every cell they cover, blank field included, and the rain
-      // cannot paint there (the grid keeps a blocked mask). The ring itself is
-      // masked too, so a stale drop from a resize can never overwrite frame ink.
-      stampRegions(cells, regionsRef.current, (region) =>
-        activeRef.current.id === region.id ? activeRef.current.state : 'idle',
+      // Active-state change: the frame, region set and mask are unchanged, and
+      // only the previously and newly active regions can differ. Clear and
+      // re-stamp just their rects so no stale cell lingers, then mark only the
+      // rows they cover dirty — never rescan the keep-out mask.
+      const activeId = activeRef.current.id
+      const affected = regionsRef.current.filter(
+        (region) => region.id === prevActiveId || region.id === activeId,
       )
-      g.setBase(cells, mask)
+      for (const region of affected) clearRect(region.rect)
+      stampRegions(cells, affected, stateOf)
+      g.patchBase(
+        cells,
+        affected.map((region) => region.rect),
+      )
     }
     baseRef.current = rebuildBase
     rebuildBase(true)
@@ -371,19 +402,28 @@ export default function RainScreen({
 
     const renderFrame = () => setPainted(g.commit())
 
+    // The burst wave is tied to the geometry and mode it was released for, so a
+    // visibility toggle keeps the drops and puddles instead of starting over.
+    const burstKey = `${mode}:${cols}x${rows}:${border ? 'framed' : 'plain'}`
     if (mode === 'burst' && raining) {
-      // One wave: every column may release a drop from above the screen.
-      const wave: Drop[] = []
-      for (let col = innerLeft; col <= innerRight; col++) {
-        if (Math.random() < 0.5) wave.push(makeDrop(col, rows, false))
-        else if (Math.random() < 0.2) wave.push(makeDrop(col, rows, true))
+      if (burstKeyRef.current !== burstKey) {
+        // One wave: every column may release a drop from above the screen.
+        const wave: Drop[] = []
+        for (let col = innerLeft; col <= innerRight; col++) {
+          if (Math.random() < 0.5) wave.push(makeDrop(col, rows, false))
+          else if (Math.random() < 0.2) wave.push(makeDrop(col, rows, true))
+        }
+        dropsRef.current = wave
+        puddlesRef.current = new Map()
+        burstKeyRef.current = burstKey
       }
-      dropsRef.current = wave
-      puddlesRef.current = new Map()
+    } else if (mode !== 'burst') {
+      burstKeyRef.current = null
     }
     if (!raining) {
       dropsRef.current = []
       puddlesRef.current = new Map()
+      burstKeyRef.current = null
     }
 
     // Advances the simulation; returns true once a burst has fully settled.
@@ -446,20 +486,21 @@ export default function RainScreen({
       )
     }
 
-    // Stopped, or nothing on screen to draw: clear any last frame's rain,
-    // paint once, and run no timer.
-    if (!raining || !visible) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    // Stopped, nothing on screen to draw, or reduced motion: clear any last
+    // frame's rain, paint once, and run no timer. Reduced motion skips the
+    // first step too, so it never shows a frozen frame of drops.
+    if (!raining || !visible || reduced) {
       g.clearInk()
       renderFrame()
       return
     }
 
     let id: ReturnType<typeof setInterval> | null = null
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const start = () => {
       if (id !== null) clearInterval(id)
       id = null
-      if (reduced) return
       id = setInterval(() => {
         if (step() && id !== null) {
           clearInterval(id)

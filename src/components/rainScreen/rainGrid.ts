@@ -69,6 +69,21 @@ export class RainGrid {
     for (let r = 0; r < this.rows; r++) this.dirty[r] = 1
   }
 
+  /**
+   * Active-state patch: the persistent base matrix was edited in place for the
+   * given rects and the frame, region set and keep-out mask are unchanged, so
+   * only the rows those rects cover are marked dirty. The mask is not rescanned
+   * and no other row is touched.
+   */
+  patchBase(cells: Cell[][], rects: Rect[]) {
+    this.base = cells
+    for (const rect of rects) {
+      const start = Math.max(0, rect.row)
+      const end = Math.min(this.rows, rect.row + rect.rows)
+      for (let r = start; r < end; r++) this.dirty[r] = 1
+    }
+  }
+
   isBlocked(row: number, col: number): boolean {
     if (row < 0 || row >= this.rows || col < 0 || col >= this.cols) return true
     return this.blocked[row * this.cols + col] === 1
