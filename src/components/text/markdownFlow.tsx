@@ -98,7 +98,7 @@ export function flowHeight(
   metrics: { cols: number },
   options: FlowOptions = {},
 ): number {
-  const { gap = 2, ofWidth, maxCols, fonts = [gothic] } = options
+  const { gap = 1, ofWidth, maxCols, fonts = [gothic] } = options
   const textCols = flowTextCols(metrics, ofWidth, maxCols)
   if (textCols <= 0) return 0
   const blocks = parseMarkdown(Array.isArray(content) ? content.join('\n\n') : content)
