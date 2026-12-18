@@ -126,6 +126,7 @@ export default function RainScreen({
   const hostRef = useRef<HTMLDivElement>(null)
   const dropsRef = useRef<Drop[]>([])
   const puddlesRef = useRef<Map<number, number>>(new Map())
+  const burstKeyRef = useRef<string | null>(null)
   const regionsRef = useRef<Region[]>([])
   const gridRef = useRef(new RainGrid())
   const renderRef = useRef<(() => void) | null>(null)
@@ -142,7 +143,10 @@ export default function RainScreen({
   const [reserved, setReserved] = useState(0)
   const [footer, setFooter] = useState(0)
   const footersRef = useRef<Map<string, number>>(new Map())
-  const [awake, setAwake] = useState({ inTab: true, onScreen: true })
+  const [awake, setAwake] = useState(() => ({
+    inTab: typeof document === 'undefined' ? true : !document.hidden,
+    onScreen: true,
+  }))
   const [painted, setPainted] = useState<Run[][]>([])
 
   const metrics = useMonoMetrics(hostRef, fontSize, lineHeightRatio)
@@ -257,10 +261,19 @@ export default function RainScreen({
     const host = hostRef.current
     if (!host) return
     const onVisibility = () =>
-      setAwake((a) => ({ ...a, inTab: !document.hidden }))
+      setAwake((a) =>
+        a.inTab === !document.hidden ? a : { ...a, inTab: !document.hidden },
+      )
+    // Sample the real visibility on mount so a page loaded in a background tab
+    // does not run its timer until first shown.
+    onVisibility()
     document.addEventListener('visibilitychange', onVisibility)
     const io = new IntersectionObserver(([entry]) =>
-      setAwake((a) => ({ ...a, onScreen: entry.isIntersecting })),
+      setAwake((a) =>
+        a.onScreen === entry.isIntersecting
+          ? a
+          : { ...a, onScreen: entry.isIntersecting },
+      ),
     )
     io.observe(host)
     return () => {
@@ -385,19 +398,28 @@ export default function RainScreen({
 
     const renderFrame = () => setPainted(g.commit())
 
+    // The burst wave is tied to the geometry and mode it was released for, so a
+    // visibility toggle keeps the drops and puddles instead of starting over.
+    const burstKey = `${mode}:${cols}x${rows}:${border ? 'framed' : 'plain'}`
     if (mode === 'burst' && raining) {
-      // One wave: every column may release a drop from above the screen.
-      const wave: Drop[] = []
-      for (let col = innerLeft; col <= innerRight; col++) {
-        if (Math.random() < 0.5) wave.push(makeDrop(col, rows, false))
-        else if (Math.random() < 0.2) wave.push(makeDrop(col, rows, true))
+      if (burstKeyRef.current !== burstKey) {
+        // One wave: every column may release a drop from above the screen.
+        const wave: Drop[] = []
+        for (let col = innerLeft; col <= innerRight; col++) {
+          if (Math.random() < 0.5) wave.push(makeDrop(col, rows, false))
+          else if (Math.random() < 0.2) wave.push(makeDrop(col, rows, true))
+        }
+        dropsRef.current = wave
+        puddlesRef.current = new Map()
+        burstKeyRef.current = burstKey
       }
-      dropsRef.current = wave
-      puddlesRef.current = new Map()
+    } else if (mode !== 'burst') {
+      burstKeyRef.current = null
     }
     if (!raining) {
       dropsRef.current = []
       puddlesRef.current = new Map()
+      burstKeyRef.current = null
     }
 
     // Advances the simulation; returns true once a burst has fully settled.
@@ -460,20 +482,21 @@ export default function RainScreen({
       )
     }
 
-    // Stopped, or nothing on screen to draw: clear any last frame's rain,
-    // paint once, and run no timer.
-    if (!raining || !visible) {
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    // Stopped, nothing on screen to draw, or reduced motion: clear any last
+    // frame's rain, paint once, and run no timer. Reduced motion skips the
+    // first step too, so it never shows a frozen frame of drops.
+    if (!raining || !visible || reduced) {
       g.clearInk()
       renderFrame()
       return
     }
 
     let id: ReturnType<typeof setInterval> | null = null
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     const start = () => {
       if (id !== null) clearInterval(id)
       id = null
-      if (reduced) return
       id = setInterval(() => {
         if (step() && id !== null) {
           clearInterval(id)
