@@ -3,7 +3,7 @@
 import { useMemo } from 'react'
 import type { CSSProperties } from 'react'
 import { resolveEmbed, type EmbedKind } from '@/components/text/embedUrl'
-import { ringCells } from '@/components/text/monoGrid'
+import { ringCells, startColFor, startRowFor } from '@/components/text/monoGrid'
 import { useMonoSurface } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 import { PublicImage } from '@/utils/getImage'
@@ -66,13 +66,8 @@ export default function GridEmbed({
     return Math.round(pixels / metrics.charWidth) + 2
   }, [cols, rows, aspect, metrics.charWidth, metrics.lineHeight])
 
-  const startCol =
-    align === 'center'
-      ? Math.floor((metrics.cols - width) / 2)
-      : align === 'end'
-        ? metrics.cols - width
-        : col
-  const startRow = anchor === 'bottom' ? metrics.rows - rows - row : row
+  const startCol = startColFor(metrics.cols, width, col, align)
+  const startRow = startRowFor(metrics.rows, rows, row, anchor)
 
   const fits =
     embed !== null &&

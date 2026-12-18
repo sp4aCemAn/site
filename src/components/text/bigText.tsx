@@ -1,7 +1,13 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import { blankCells, ringCells, type Cell } from '@/components/text/monoGrid'
+import {
+  blankCells,
+  ringCells,
+  startColFor,
+  startRowFor,
+  type Cell,
+} from '@/components/text/monoGrid'
 import { useMonoSurface } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 
@@ -150,13 +156,9 @@ export default function BigText({
   )
   const size = useMemo(() => bigTextSize(lines), [lines])
 
-  const startCol =
-    align === 'center'
-      ? Math.floor((metrics.cols - size.cols) / 2)
-      : align === 'end'
-        ? metrics.cols - size.cols
-        : col
-  const startRow = anchor === 'bottom' ? metrics.rows - size.rows - pad - row : row
+  const startCol = startColFor(metrics.cols, size.cols, col, align)
+  // The glyph block's reference row sits `pad` rows above the outer bottom edge.
+  const startRow = startRowFor(metrics.rows, size.rows + pad, row, anchor)
 
   const draw = useCallback(
     (): Cell[][] => {

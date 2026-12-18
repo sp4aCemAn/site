@@ -3,7 +3,14 @@
 import Link from 'next/link'
 import { useCallback, useMemo } from 'react'
 import type { CSSProperties, ReactNode } from 'react'
-import { blankCells, ringCells, writeCells, type Cell } from '@/components/text/monoGrid'
+import {
+  blankCells,
+  ringCells,
+  startColFor,
+  startRowFor,
+  writeCells,
+  type Cell,
+} from '@/components/text/monoGrid'
 import { useMonoSurface, type RegionState } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 import { classifyHref } from '@/utils/href'
@@ -73,13 +80,8 @@ export default function TextButton({
   const cellRows = textButtonRows(padRows)
   const labelRow = padRows
 
-  const startCol =
-    align === 'center'
-      ? Math.floor((metrics.cols - cellCols) / 2)
-      : align === 'end'
-        ? metrics.cols - cellCols
-        : col - pad
-  const startRow = anchor === 'bottom' ? metrics.rows - cellRows - row : row
+  const startCol = startColFor(metrics.cols, cellCols, col - pad, align)
+  const startRow = startRowFor(metrics.rows, cellRows, row, anchor)
 
   const draw = useCallback(
     (state: RegionState): Cell[][] => {

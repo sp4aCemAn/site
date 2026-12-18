@@ -6,7 +6,15 @@ import {
   prepareWithSegments,
   type PreparedTextWithSegments,
 } from '@chenglou/pretext'
-import { MONO, blankCells, ringCells, writeCells, type Cell } from '@/components/text/monoGrid'
+import {
+  MONO,
+  blankCells,
+  ringCells,
+  startColFor,
+  startRowFor,
+  writeCells,
+  type Cell,
+} from '@/components/text/monoGrid'
 import { useMonoSurface } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 
@@ -144,13 +152,8 @@ export default function GridText({
   const inner = border ? width + 2 : width
   const height = lines.length + (border ? 2 : 0)
 
-  const startCol =
-    align === 'center'
-      ? Math.floor((metrics.cols - inner) / 2)
-      : align === 'end'
-        ? metrics.cols - inner
-        : col
-  const startRow = anchor === 'bottom' ? metrics.rows - height - row : row
+  const startCol = startColFor(metrics.cols, inner, col, align)
+  const startRow = startRowFor(metrics.rows, height, row, anchor)
 
   const draw = useCallback((): Cell[][] => {
     const cells = border
