@@ -6,6 +6,7 @@ import { writeCells, type Cell } from '@/components/text/monoGrid'
 import { layoutLines, useMonoSurface, type Region } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 import { copyText } from '@/components/rainScreen/clipboard'
+import { TITLE_TOP } from '@/components/rainScreen/screenBody'
 import { useScreenTitle } from '@/components/rainScreen/screenTitleContext'
 import { isExternalHref } from '@/utils/href'
 import type { CardLink } from '@/data/siteConfig'
@@ -49,7 +50,7 @@ export default function FramedCard({
   label = '',
   lines,
   links,
-  row = 17,
+  row = TITLE_TOP,
 }: FramedCardProps) {
   const { metrics } = useMonoSurface()
   const rail = '║'

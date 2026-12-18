@@ -4,9 +4,10 @@ import { useMemo } from 'react'
 import { Fragment } from 'react'
 import GridText from '@/components/text/gridText'
 import MarkdownFlow, { flowHeight, flowTextCols } from '@/components/text/markdownFlow'
-import TextButton from '@/components/text/textButton'
+import TextButton, { textButtonRows } from '@/components/text/textButton'
 import { wrapLines } from '@/components/text/markdownGrid'
 import { useMonoSurface } from '@/components/text/monoSurface'
+import { TITLE_TOP } from '@/components/rainScreen/screenBody'
 import type { ScreenContent } from '@/data/siteConfig'
 
 const NO_BLURB: string[] = []
@@ -21,7 +22,7 @@ export interface NewsEntry {
 export function NewsList({
   items,
   prefix = 'news',
-  top = 17,
+  top = TITLE_TOP,
   gap = 2,
 }: {
   items: NewsEntry[]
@@ -39,7 +40,7 @@ export function NewsList({
     for (const item of items) {
       const lines = wrapLines(item.summary, Math.max(12, textCols - 2)).map((line) => `  ${line}`)
       entries.push({ item, row: cursor, lines })
-      cursor += 3 + 1 + lines.length + gap
+      cursor += textButtonRows() + 1 + lines.length + gap
     }
     return entries
   }, [items, top, gap, textCols])
@@ -78,7 +79,7 @@ export function NewsList({
 export default function NewsBody({
   screen,
   items,
-  top = 17,
+  top = TITLE_TOP,
 }: {
   screen: ScreenContent
   items: NewsEntry[]

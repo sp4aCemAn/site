@@ -8,6 +8,14 @@ import { useMonoSurface, type RegionState } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
 import { classifyHref } from '@/utils/href'
 
+/** Default extra hit rows above and below a label row. */
+const DEFAULT_PAD_ROWS = 1
+
+/** Rows a TextButton occupies: the label row plus `padRows` above and below. */
+export function textButtonRows(padRows: number = DEFAULT_PAD_ROWS): number {
+  return padRows * 2 + 1
+}
+
 export interface TextButtonProps {
   /** Stable id; routes hover/focus state back into the painted grid. */
   id: string
@@ -55,14 +63,14 @@ export default function TextButton({
   anchor = 'top',
   align = 'start',
   pad = 0,
-  padRows = 1,
+  padRows = DEFAULT_PAD_ROWS,
   border = true,
   className = '',
 }: TextButtonProps) {
   const { metrics, setActive } = useMonoSurface()
   const chars = Array.from(label)
   const cellCols = chars.length + pad * 2
-  const cellRows = 1 + padRows * 2
+  const cellRows = textButtonRows(padRows)
   const labelRow = padRows
 
   const startCol =

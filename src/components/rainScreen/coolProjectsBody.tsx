@@ -7,7 +7,8 @@ import GridText from '@/components/text/gridText'
 import MarkdownFlow, { flowHeight, flowTextCols } from '@/components/text/markdownFlow'
 import { wrapLines } from '@/components/text/markdownGrid'
 import { useMonoSurface } from '@/components/text/monoSurface'
-import TextButton from '@/components/text/textButton'
+import TextButton, { textButtonRows } from '@/components/text/textButton'
+import { TITLE_TOP } from '@/components/rainScreen/screenBody'
 import type { CoolProject, ScreenContent } from '@/data/siteConfig'
 
 const NO_BLURB: string[] = []
@@ -20,7 +21,7 @@ const CREDIT_GAP = 1
 /** Gap between a credit row and the repo row below it. */
 const REPO_GAP = 1
 /** TextButton box height: label row plus one pad row above and below. */
-const CREDIT_ROWS = 3
+const CREDIT_ROWS = textButtonRows()
 
 type CoolMetrics = {
   cols: number
@@ -75,7 +76,7 @@ export default function CoolProjectsBody({
   screen,
   projects,
   prefix = 'coolstuff',
-  top = 17,
+  top = TITLE_TOP,
 }: {
   screen: ScreenContent
   projects: CoolProject[]

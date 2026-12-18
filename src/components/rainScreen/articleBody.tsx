@@ -4,6 +4,7 @@ import { useMemo } from 'react'
 import MarkdownFlow, { flowHeight } from '@/components/text/markdownFlow'
 import TextButton from '@/components/text/textButton'
 import { useMonoSurface } from '@/components/text/monoSurface'
+import { TITLE_TOP } from '@/components/rainScreen/screenBody'
 import type { Article } from '@/data/siteConfig'
 
 /** Rough reading time from the painted words. */
@@ -28,7 +29,7 @@ export default function ArticleBody({
   article,
   newer,
   older,
-  top = 17,
+  top = TITLE_TOP,
 }: {
   article: Article
   newer?: Article | null
