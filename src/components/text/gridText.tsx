@@ -1,7 +1,11 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import { layoutWithLines, prepareWithSegments } from '@chenglou/pretext'
+import {
+  layoutWithLines,
+  prepareWithSegments,
+  type PreparedTextWithSegments,
+} from '@chenglou/pretext'
 import { MONO, ringCells, writeCells, type Cell } from '@/components/text/monoGrid'
 import { useMonoSurface } from '@/components/text/monoSurface'
 import { useRegion } from '@/components/text/useRegion'
@@ -30,6 +34,53 @@ export interface GridTextProps {
   bold?: boolean
 }
 
+/**
+ * Prepared segments cached per font and paragraph. `prepareWithSegments` is
+ * width-independent, so a resize only reruns `layoutWithLines`; the cap keeps
+ * the cache bounded across long-lived sessions.
+ */
+const PREPARED_CACHE_LIMIT = 512
+const preparedCache = new Map<string, Map<string, PreparedTextWithSegments>>()
+let preparedCount = 0
+
+function preparedFor(paragraph: string, fontKey: string): PreparedTextWithSegments {
+  let byText = preparedCache.get(fontKey)
+  if (!byText) {
+    byText = new Map()
+    preparedCache.set(fontKey, byText)
+  }
+  const cached = byText.get(paragraph)
+  if (cached) {
+    // Refresh recency so hot paragraphs survive eviction.
+    byText.delete(paragraph)
+    byText.set(paragraph, cached)
+    return cached
+  }
+  const prepared = prepareWithSegments(paragraph, fontKey)
+  if (preparedCount >= PREPARED_CACHE_LIMIT) {
+    const oldestFont = preparedCache.keys().next().value
+    if (oldestFont !== undefined) {
+      const oldestMap = preparedCache.get(oldestFont)
+      if (oldestMap) {
+        const oldestText = oldestMap.keys().next().value
+        if (oldestText !== undefined) {
+          oldestMap.delete(oldestText)
+          preparedCount--
+        }
+        if (oldestMap.size === 0) preparedCache.delete(oldestFont)
+      }
+    }
+  }
+  let bucket = preparedCache.get(fontKey)
+  if (!bucket) {
+    bucket = new Map()
+    preparedCache.set(fontKey, bucket)
+  }
+  bucket.set(paragraph, prepared)
+  preparedCount++
+  return prepared
+}
+
 /** Wrap a paragraph to a cell width using pretext's own line breaking. */
 export function wrapParagraph(
   paragraph: string,
@@ -37,10 +88,8 @@ export function wrapParagraph(
   cols: number,
 ): string[] {
   if (!paragraph.trim()) return ['']
-  const prepared = prepareWithSegments(
-    paragraph,
-    `${metrics.fontSize}px ${metrics.fontStack || MONO}`,
-  )
+  const fontKey = `${metrics.fontSize}px ${metrics.fontStack || MONO}`
+  const prepared = preparedFor(paragraph, fontKey)
   const lines = layoutWithLines(prepared, cols * metrics.charWidth, metrics.lineHeight).lines
   return lines.map((line) => {
     const chars = Array.from(line.text)
