@@ -1,12 +1,11 @@
 'use client'
 
-import { Children, isValidElement, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import BigText, { pickBigFont, type BigFont } from '@/components/text/bigText'
 import GridText from '@/components/text/gridText'
 import { useMonoSurface } from '@/components/text/monoSurface'
 import RainScreen from '@/components/rainScreen/rainScreen'
 import { copyText } from '@/components/rainScreen/clipboard'
-import FramedCard from '@/components/rainScreen/framedCard'
 import ScreenControls, { type ControlLink } from '@/components/rainScreen/screenControls'
 import { ScreenTitleContext, useMobileLayout } from '@/components/rainScreen/screenTitleContext'
 import { gothic } from '@/data/fonts/gothic'
@@ -75,6 +74,13 @@ export interface TextScreenProps {
   children?: ReactNode
   /** Draw the `+-+` frame around the screen. */
   frame?: boolean
+  /**
+   * On mobile, let a `FramedCard` child carry the title in its top rail label
+   * and suppress the top title (only when the card can render, cols >= 30).
+   * Set explicitly by the card routes; it cannot be inferred from children
+   * because they cross the RSC boundary as client references.
+   */
+  titleInCard?: boolean
   className?: string
 }
 
@@ -87,6 +93,7 @@ export default function TextScreen({
   fonts = DEFAULT_FONTS,
   children,
   frame = true,
+  titleInCard = false,
   className = '',
 }: TextScreenProps) {
   const [copiedAt, setCopiedAt] = useState<number | null>(null)
@@ -106,9 +113,7 @@ export default function TextScreen({
     })
   }
 
-  const cardCarriesTitle = Children.toArray(children).some(
-    (child) => isValidElement(child) && child.type === FramedCard,
-  )
+  const cardCarriesTitle = titleInCard
   const mobile = useMobileLayout()
 
   return (
