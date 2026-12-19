@@ -20,7 +20,7 @@ export default function sitemap(): MetadataRoute.Sitemap {
   }));
 
   const posts = articles.map((article) => ({
-    url: `${base}/news/${article.slug}/`,
+    url: `${base}/news/${encodeURIComponent(article.slug)}/`,
     lastModified: article.date,
   }));
 
