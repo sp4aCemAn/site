@@ -12,7 +12,7 @@ export default function DotfilesPage() {
     <TextScreen title={dotfilesScreen.title} titleInCard>
       <FramedCard
         id="dotfiles"
-        lines={[{ text: "configs i keep public" }]}
+        lines={dotfilesScreen.lines ?? []}
         links={dotfilesLinks}
       />
     </TextScreen>
