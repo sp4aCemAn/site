@@ -6,7 +6,7 @@
  * screen-reader context stay where the user left them. Returns whether the
  * browser accepted the copy command.
  */
-export function legacyCopy(text: string): boolean {
+function legacyCopy(text: string): boolean {
   if (typeof document === 'undefined' || typeof window === 'undefined') return false
 
   const selection = window.getSelection()
@@ -25,10 +25,10 @@ export function legacyCopy(text: string): boolean {
   ta.style.left = '0'
   ta.style.opacity = '0'
   ta.style.pointerEvents = 'none'
-  document.body.appendChild(ta)
 
   let copied = false
   try {
+    document.body.appendChild(ta)
     ta.focus({ preventScroll: true })
     ta.select()
     ta.setSelectionRange(0, text.length)
@@ -37,10 +37,20 @@ export function legacyCopy(text: string): boolean {
     copied = false
   } finally {
     ta.remove()
-    if (active && active !== document.body) active.focus({ preventScroll: true })
+    if (active && active !== document.body) {
+      try {
+        active.focus({ preventScroll: true })
+      } catch {
+        // Focus restoration is best-effort.
+      }
+    }
     if (selection) {
-      selection.removeAllRanges()
-      for (const range of savedRanges) selection.addRange(range)
+      try {
+        selection.removeAllRanges()
+        for (const range of savedRanges) selection.addRange(range)
+      } catch {
+        // A detached range or stale selection cannot be restored.
+      }
     }
   }
   return copied
