@@ -1,7 +1,10 @@
-.PHONY: run down
+.PHONY: run run-podman down
 
-run: 
-	docker compose up
+run:
+	docker compose up --build
 
-down: 
-	docker compose down -v 
+run-podman:
+	podman compose -f docker-compose.yaml -f compose.podman.yaml up --build
+
+down:
+	docker compose down -v
