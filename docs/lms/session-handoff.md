@@ -6,21 +6,36 @@ source of truth for architecture and conventions; this file only adds state on t
 
 ## Baseline state (verified)
 
-- `npm run lint` (0 errors; the known unused-import warning at `src/app/robots.ts:2` remains)
-  and `npm run build` both pass (Next 16.4.5). The build renders every route, the placeholder
-  `/news/unpublished` page, `robots.txt` and `sitemap.xml` (Next reports 12 static pages);
-  `out/sitemap.xml` lists the `navLinks` routes plus `/coolstuff/`.
+- `npm run lint` passes with 0 errors / 0 warnings (`@typescript-eslint/no-unused-vars` is an
+  error; the old `robots.ts` warning is fixed) and `npm run build` passes (Next 16.4.5,
+  12 static pages). `out/sitemap.xml` lists the `navLinks` routes plus `/coolstuff/`, and
+  with `NEXT_PUBLIC_SITE_URL=https://sp4aceman.com` it uses that origin.
+- Node.js `>=24` is required (`engines.node` in `package.json`; CI and Docker use Node 24) and
+  `@types/node` is `^24`. There is no `npm start`: `npm run build` emits the static `out/`.
 - All seven routes exist: `/`, `/news`, `/news/[slug]`, `/projects`, `/coolstuff`,
   `/dotfiles` and `/socials`. `/dotfiles` and `/socials` are centered `FramedCard`s built from
-  `dotfilesLinks` and `getSocialLinks()` and pass `titleInCard` to `TextScreen`; there is no
-  Email box on `/socials` (Email copy lives in the MENU). `/coolstuff` is an unlisted page
-  reached from the `COOL STUFF` button at the bottom of `/projects`.
-- A `NEXT_PUBLIC_BASE_PATH=/site` build was verified end to end in an earlier session:
-  `/_next/*` asset URLs and sitemap URLs are correctly `/site`-prefixed (`basePath` lives in
-  `next.config.ts`, read from the same env var the rest of the site code uses). The custom
-  domain `sp4aceman.com` at the site root (`base_path: ""` in the Pages workflow) is the
-  primary deployment target; the `/site` project-page setup is the alternative. The workflow
-  does not yet set `NEXT_PUBLIC_SITE_URL=https://sp4aceman.com` (infra task pending).
+  `dotfilesScreen.lines` + `dotfilesLinks` and `site`/`socials` via `getSocialLinks()`, and both
+  pass `titleInCard` to `TextScreen`; there is no Email box on `/socials` (Email copy lives in
+  the MENU). `/coolstuff` is an unlisted page reached from the `COOL STUFF` button at the
+  bottom of `/projects`.
+- Deployment: the custom domain `sp4aceman.com` at the site root is canonical — the Pages
+  workflow sets `base_path: ""` and `NEXT_PUBLIC_SITE_URL=https://sp4aceman.com`, uses Node 24,
+  pins actions to full SHAs, runs `npm run lint`, `npx tsc --noEmit` and `npm run build` on
+  pushes to `main`, `workflow_dispatch` and `pull_request` (PRs validate without uploading or
+  deploying), and grants least-privilege permissions (`contents: read` default; build
+  `contents: read` + `pages: read`; deploy `pages: write` + `id-token: write` with `pages`
+  concurrency). The `/site` project-page setup (`NEXT_PUBLIC_BASE_PATH=/site`) remains the
+  alternative and was verified end to end in an earlier session. The workflow has not yet been
+  exercised by a real GitHub Actions run.
+- Container/dev: `Dockerfile` uses digest-pinned Docker Official Images (`node:24-alpine3.22`,
+  `nginx:1.28.0-alpine3.21`), npm-only, with `.dockerignore` filtering the build context; the
+  unprivileged nginx runner serves `out/` on 8080 with a `/` `HEALTHCHECK`. `nginx.conf` sets
+  `server_tokens off`, the four security headers (repeated in `/_next/`), a single
+  `Cache-Control: max-age=31536000` on `/_next/`, and `gzip_vary on`; no CSP is shipped and
+  `access_log off` is kept. `make run` = `docker compose up --build`; `make run-podman` uses
+  `compose.podman.yaml`; `make down` drops the `node_modules`/`.next` volumes. The image build
+  and header/cache/healthcheck checks passed on `main`; `make run-podman` has not been run
+  (Podman is not installed — only `docker compose -f ... config` and `make -n` were checked).
 - `next` and `eslint-config-next` are `^16.2.6` in `package.json`; the lockfile currently
   resolves Next `16.4.5`.
 - `tools/configurator/` was removed from this branch. The real tool lives on the
@@ -33,8 +48,9 @@ source of truth for architecture and conventions; this file only adds state on t
   `tests/inspect-title.mjs` requires the expected title argument
   (`node tests/inspect-title.mjs [url] [width] <expectedTitle>`); `tests/fonttest.mjs` requires
   the grid font family itself; `tests/inspect-card.mjs` checks the mobile card-rail title
-  handoff on `/socials` and `/dotfiles` (390px rail title, 240px fallback). The probes were
-  not run in the T1 docs session, which used `lint`, `build` and the static sitemap check only.
+  handoff on `/socials` and `/dotfiles` (390px rail title, 240px fallback). All probes passed
+  on `main` (inspect-card 4/4, inspect-title, inspect-border 3/3, fonttest 2/2); this docs pass
+  ran `lint`, `build` and the static sitemap check only.
 - `next-env.d.ts` flips between `.next/types` and `.next/dev/types` imports depending on
   whether `build` or `dev` ran last. It is generated; do not treat its churn as a code change.
 
@@ -68,15 +84,21 @@ Why it is not a quick fix (context for the next session):
 
 ## In flight
 
-The work packages in `docs/lms/audit-proposal.md` (§6) are being implemented task by
-task. Merged to `main`: T2 layout/measurement contract and card clipping, T3 render/rain
-performance, T4 shared helpers (`getPublicPath` now rejects unsafe paths as `''` and
-`PublicImage` renders `null` for them), T6 probe strengthening (including
-`tests/inspect-card.mjs`). T1 (`fix/docs-reconcile`) reconciled the docs with the
-owner's decisions and the merged code: Email copy is the MENU control only (no
-`/socials` Email box), `/coolstuff` stays unlisted in the MENU but is listed in the
-sitemap, the custom domain `sp4aceman.com` is canonical, and the mobile title handoff
-is opt-in via `TextScreen`'s `titleInCard` prop. Still open per the proposal: T5 infra
-hardening (workflow `NEXT_PUBLIC_SITE_URL`, nginx headers/cache, Dockerfile) and T7
-minor cleanups (`robots.ts` unused import and friends). `AGENTS.md` and
-`docs/architecture/deployment.md` follow from the coordinator after merges.
+All work packages in `docs/lms/audit-proposal.md` (§6) are implemented and merged on `main`
+(see the status note at the top of that file): T1 docs/config reconciliation, T2
+markdown/layout measurement contract, T3 render and rain performance, T4 shared helpers, T5
+container/CI/nginx/package hardening, T6 probe strengthening and T7 minor cleanups. The owner
+decisions recorded by T1 stand: Email copy is the MENU control only (no `/socials` Email
+box), `/coolstuff` stays unlisted in the MENU but is listed in the sitemap, the custom domain
+`sp4aceman.com` is canonical, and the mobile title handoff is opt-in via `TextScreen`'s
+`titleInCard` prop.
+
+Remaining unverified or unchanged:
+- An actual GitHub Actions run: the workflow has not been executed on GitHub.
+- Podman: `make run-podman` has not been run (Podman not installed; only
+  `docker compose -f docker-compose.yaml -f compose.podman.yaml config` and `make -n` were
+  checked).
+- No CSP is shipped (security headers only), and nginx keeps `access_log off`.
+- The inline-links pin above stays parked until the owner unparkes it.
+- Coordinator-owned docs (`AGENTS.md`, `docs/architecture/deployment.md`) receive the final
+  T5/T7 sync after this docs pass.

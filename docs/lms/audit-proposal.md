@@ -5,6 +5,20 @@ Date: 2026-12-18 · Status: **Proposal — not yet authorized** · Scope: `main`
 This document turns the 12-agent read-only audit into a prioritized plan. It proposes work; it does not
 authorize any of it, and nothing else in the tree was changed for it.
 
+## Implementation status (2026-12-18)
+
+All proposed work packages are implemented and merged on `main` (at `c6b47bc`): T1
+docs/config reconciliation, T2 markdown/layout measurement contract, T3 render and rain
+performance, T4 shared helpers, T5 container/CI/nginx/package hardening, T6 probe
+strengthening and T7 minor cleanups. Verified on `main`: `npm run lint` (0 errors /
+0 warnings), `npm run build` (12 pages; sitemap includes `/coolstuff/` and honours
+`NEXT_PUBLIC_SITE_URL`), the Docker image build, headers/cache/healthcheck checks, and all
+browser probes. Remaining unverified or unchanged: an actual GitHub Actions run (the
+workflow has not run on GitHub), the Podman target (`make run-podman`; Podman not installed,
+only `docker compose ... config` and `make -n` checked), no CSP is shipped (security headers
+only), and nginx keeps `access_log off`. The inline-links pin in
+`docs/lms/session-handoff.md` remains parked.
+
 ## 1. Audit method
 
 - 12 parallel read-only agents, all on `opencode-go/deepseek-v4.1-flash` (DeepSeek V4.1 Flash 1214).
