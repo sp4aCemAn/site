@@ -33,6 +33,8 @@ export interface ScreenContent {
    * Optional: screens that render a framed card instead of a markdown flow omit it.
    */
   blurb?: string[];
+  /** Text rows painted inside a framed card (e.g. the dotfiles screen). */
+  lines?: { text: string }[];
 }
 
 export interface Article {
@@ -105,7 +107,8 @@ export const projectsScreen: ScreenContent = {
   ]
 };
 export const dotfilesScreen: ScreenContent = {
-  title: "Dotfiles"
+  title: "Dotfiles",
+  lines: [{ text: "configs i keep public" }]
 };
 
 /** Config repos shown as link boxes on the dotfiles card. */

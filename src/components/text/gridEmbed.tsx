@@ -105,7 +105,13 @@ export default function GridEmbed({
   if (embed.kind === 'image') {
     return (
       <div style={canvasStyle} className="overflow-hidden bg-black">
-        <PublicImage src={embed.url} alt={title} fill sizes="100vw" style={{ objectFit: fit }} />
+        <PublicImage
+          src={embed.url}
+          alt={title}
+          fill
+          sizes={`${Math.round((width - 2) * metrics.charWidth)}px`}
+          style={{ objectFit: fit }}
+        />
       </div>
     )
   }
