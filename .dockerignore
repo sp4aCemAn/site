@@ -1,0 +1,38 @@
+# Dependencies and build output (reinstalled/regenerated inside the builder)
+node_modules
+.next
+out
+dist
+build
+*.tsbuildinfo
+
+# Git metadata and local environment
+.git
+.gitignore
+.env*
+.vercel
+.vercelignore
+
+# Container/dev tooling (not needed in the build context)
+.dockerignore
+docker-compose*.yaml
+compose.podman.yaml
+Makefile
+.idea
+.vscode
+
+# Non-build project content
+.github
+assets
+docs
+scripts
+tests
+AGENTS.md
+README.md
+LICENSE
+
+# OS and log noise
+.DS_Store
+Thumbs.db
+*.log
+npm-debug.log*
