@@ -1,0 +1,12 @@
+# Podman override for local dev: use with
+#   podman compose -f docker-compose.yaml -f compose.podman.yaml up
+# or `make run-podman`.
+services:
+  dev:
+    # Map the host user ID into the container
+    userns_mode: "keep-id"
+    volumes:
+      # Add the ':z' flag for SELinux relabeling
+      - .:/app:z
+      - /app/node_modules
+      - /app/.next

@@ -1,84 +1,62 @@
 # ============================================
+# Multi-stage build for the static site
+# ============================================
+#
+# Uses Docker Official Images, pinned by version tag and manifest-list digest
+# (resolved 2026-12-18 with `docker buildx imagetools inspect`):
+#   - dependencies / builder: docker.io/library/node:24-alpine3.22
+#   - runner:                 docker.io/library/nginx:1.28.0-alpine3.21
+#
+# Stage 1 installs npm dependencies, stage 2 builds the static `out/` export,
+# and stage 3 serves it as an unprivileged nginx (port 8080).
+
+# ============================================
 # Stage 1: Dependencies Installation Stage
 # ============================================
 
-# IMPORTANT: Docker Hardened Image (DHI) Version Maintenance
-# This Dockerfile uses dhi.io/node and dhi.io/nginx. Regularly validate and update to the latest DHI versions in the catalog for security and compatibility.
+FROM docker.io/library/node:24-alpine3.22@sha256:191c9f0080fcbbc6547a85dc0ff7988072214a355aabdc1d2ec55a7dae5eea8a AS dependencies
 
-FROM docker.io/library/node:24-alpine3.22 AS dependencies
-RUN apk add --no-cache python3 make g++ git
-# Set the working directory
 WORKDIR /app
 
-# Copy package-related files first to leverage Docker's caching mechanism
-COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* .npmrc* ./
+# Copy package manifests first to leverage Docker's layer caching
+COPY package.json package-lock.json ./
 
-# Install project dependencies with frozen lockfile for reproducible builds
+# Install project dependencies from the lockfile for reproducible builds
 RUN --mount=type=cache,target=/root/.npm \
-  --mount=type=cache,target=/usr/local/share/.cache/yarn \
-  --mount=type=cache,target=/root/.local/share/pnpm/store \
-  if [ -f package-lock.json ]; then \
-  npm ci --no-audit --no-fund; \
-  elif [ -f yarn.lock ]; then \
-  corepack enable yarn && yarn install --frozen-lockfile --production=false; \
-  elif [ -f pnpm-lock.yaml ]; then \
-  corepack enable pnpm && pnpm install --frozen-lockfile; \
-  else \
-  echo "No lockfile found." && exit 1; \
-  fi
+  npm ci --no-audit --no-fund
 
 # ============================================
 # Stage 2: Build Next.js Application
 # ============================================
 
-FROM docker.io/node:24-alpine3.22 AS builder
+FROM docker.io/library/node:24-alpine3.22@sha256:191c9f0080fcbbc6547a85dc0ff7988072214a355aabdc1d2ec55a7dae5eea8a AS builder
 
-# Set the working directory
 WORKDIR /app
 
-# Copy project dependencies from dependencies stage
+# Copy project dependencies from the dependencies stage
 COPY --from=dependencies /app/node_modules ./node_modules
 
-# Copy application source code
+# Copy application source code (filtered by .dockerignore)
 COPY . .
 
 ENV NODE_ENV=production
 
-# Next.js collects completely anonymous telemetry data about general usage.
-# Learn more here: https://nextjs.org/telemetry
-# Uncomment the following line in case you want to disable telemetry during the build.
-# ENV NEXT_TELEMETRY_DISABLED=1
-
-# Build Next.js application
+# Build the static export to /app/out
 RUN --mount=type=cache,target=/app/.next/cache \
-  if [ -f package-lock.json ]; then \
-  npm run build; \
-  elif [ -f yarn.lock ]; then \
-  corepack enable yarn && yarn build; \
-  elif [ -f pnpm-lock.yaml ]; then \
-  corepack enable pnpm && pnpm build; \
-  else \
-  echo "No lockfile found." && exit 1; \
-  fi
+  npm run build
 
 # =========================================
 # Stage 3: Serve Static Files with Nginx
 # =========================================
 
-FROM docker.io/nginx:1.28.0-alpine3.21 AS runner
+FROM docker.io/library/nginx:1.28.0-alpine3.21@sha256:30f1c0d78e0ad60901648be663a710bdadf19e4c10ac6782c235200619158284 AS runner
 
-# Set the working directory
 WORKDIR /app
-
-# Next.js collects completely anonymous telemetry data about general usage.
-# Learn more here: https://nextjs.org/telemetry
-# Uncomment the following line in case you want to disable telemetry during the run time.
-# ENV NEXT_TELEMETRY_DISABLED=1
 
 # Copy custom Nginx config
 COPY nginx.conf /etc/nginx/nginx.conf
 
-# Copy the static build output from the build stage to Nginx's default HTML serving directory
+# Copy the static build output from the build stage to Nginx's serving directory
 COPY --chown=nginx:nginx --from=builder /app/out /usr/share/nginx/html
 
 # Non-root user for security best practices
@@ -86,6 +64,9 @@ USER nginx
 
 # Expose port 8080 to allow HTTP traffic
 EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=5s --retries=3 \
+  CMD wget -q --spider http://127.0.0.1:8080/ || exit 1
 
 # Start Nginx directly with custom config
 CMD ["nginx", "-c", "/etc/nginx/nginx.conf", "-g", "daemon off;"]
