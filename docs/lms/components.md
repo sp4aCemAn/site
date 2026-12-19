@@ -68,8 +68,9 @@ Everything visible is a *region* of the character grid or a producer of cells in
   focusable `<Link>`/`<a>`/`<button>` with its `sr-only` text, plus the real `<iframe>`/`<img>`
   inside `gridEmbed`. The only copy action in config is `TextScreen`'s MENU Email control; it
   uses the shared `src/components/rainScreen/clipboard.ts` helper: secure-context Clipboard API
-  with a hidden-textarea fallback that restores focus and selection, never marking the focused
-  textarea `aria-hidden`. It swaps to `COPIED` for ~1.5s on success and announces via a polite
+  with a private hidden-textarea `legacyCopy` fallback (appends inside its `try`, restores focus
+  and selection best-effort) that never marks the focused textarea `aria-hidden`. It swaps to
+  `COPIED` for ~1.5s on success and announces via a polite
   `aria-live` status. `FramedCard`/`CardLink.copy` still support copy boxes, but
   `getSocialLinks()` emits URL boxes only, so the `/socials` card has no Email box.
 - **Unsafe URLs never paint a live control.** `TextButton` classifies hrefs through
