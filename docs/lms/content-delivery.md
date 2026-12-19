@@ -6,7 +6,9 @@ Content is data, screens are functions of that data, and nothing is generated in
 - `src/data/siteConfig.ts` — `site` (name, tagline, description, `navLinks`), `socials`
   (including optional `email`), `dotfilesLinks`, `CardLink` (`{ label, href?, copy? }`), one
   `ScreenContent` per screen (`homeScreen`, `newsScreen`,
-  `projectsScreen`, `coolStuffScreen`, `dotfilesScreen`, `socialsScreen`), `articles:
+  `projectsScreen`, `coolStuffScreen`, `dotfilesScreen`, `socialsScreen`; each has `title`,
+  optional Markdown `blurb` and optional card `lines` — `dotfilesScreen.lines` is the dotfiles
+  card copy), `articles:
   Article[]`, `CoolProject` + `coolProjects: CoolProject[]` (title, blurb, `url`, optional
   `size`, `credit` and `repo` for the `/coolstuff` projects), `getNewsItems()` (maps
   `articles` to `{ label: "date · title", href: "/news/<slug>", summary }` boxes in array
@@ -23,7 +25,7 @@ Content is data, screens are functions of that data, and nothing is generated in
 | `/news/[slug]` | `articles` | `generateStaticParams`, `dynamicParams = false`: every post is prerendered by `npm run build` and unknown slugs 404. If `articles` is empty, `generateStaticParams` emits the `EMPTY_SLUG = "unpublished"` placeholder so the static export still builds; that page renders a "Nothing is published yet" note. |
 | `/projects` | `projectsScreen` via `ScreenBody` + `ProjectsCoolStuffButton` | markdown body (prose and link boxes); the bottom-anchored `COOL STUFF` button links to `/coolstuff/` |
 | `/coolstuff` | `coolStuffScreen` + `coolProjects` via `CoolProjectsBody` | unlisted in the MENU (reached from the Projects page footer button): intro flow, then per live project a title, blurb, live frame embed (`GridEmbed`, kind `frame`) and optional credit/repo `TextButton`s; projects with an empty or rejected URL are skipped |
-| `/dotfiles` | `dotfilesScreen` + `dotfilesLinks` | centered `FramedCard`: one `╔═╗` box per config repo |
+| `/dotfiles` | `dotfilesScreen` (title + `lines`) + `dotfilesLinks` | centered `FramedCard`: card lines from config, one `╔═╗` box per config repo |
 | `/socials` | `site` + `socials` via `FramedCard` | centered card: name, tagline, one `╔═╗` box per non-empty social URL from `getSocialLinks()`; no Email box on the card (Email copy lives in the MENU) |
 
 Each route renders `<TextScreen title=…>` and hands its content to a flow (`ScreenBody`,
@@ -40,8 +42,9 @@ the `socials` nav link — or prepends it if no socials link exists. `/coolstuff
 `navLinks`, so it is unlisted in the MENU and reached from the Projects page button instead
 (though it is still listed in `src/app/sitemap.ts`). Clicking the Email control copies the
 address through `copyText` in `src/components/rainScreen/clipboard.ts` (async Clipboard API in
-secure contexts with a hidden-textarea `legacyCopy` fallback that restores focus and selection,
-and never marks the focused textarea `aria-hidden`). It never navigates to `mailto:`; on success
+secure contexts with a private hidden-textarea `legacyCopy` fallback that appends inside its
+`try`, restores focus and selection best-effort, and never marks the focused textarea
+`aria-hidden`). It never navigates to `mailto:`; on success
 the label becomes `COPIED` for ~1.5s and a polite `aria-live` status says "Email copied to
 clipboard". This MENU control is the only Email copy action: `getSocialLinks()` emits URL
 boxes only, so the `/socials` card has no Email box (`FramedCard`/`CardLink.copy` still
